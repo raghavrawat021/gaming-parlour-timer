@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CueZone Pool Parlour — Model 1 QR Self-Start & Timer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Tabular numerals for crisp, jitter-free timers */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Overtime pulsing red border & glow */
+    @keyframes overtimePulse {
+      0%, 100% {
+        border-color: #ef4444;
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55), inset 0 0 18px rgba(239, 68, 68, 0.14);
+      }
+      50% {
+        border-color: #f87171;
+        box-shadow: 0 0 22px 3px rgba(239, 68, 68, 0.38), inset 0 0 28px rgba(239, 68, 68, 0.25);
+      }
+    }
+    .card-overtime {
+      animation: overtimePulse 1.15s infinite ease-in-out;
+      background-color: rgba(69, 10, 10, 0.45) !important;
+    }
+
+    @keyframes bannerPulse {
+      0%, 100% { background-color: rgba(220, 38, 38, 0.22); }
+      50% { background-color: rgba(220, 38, 38, 0.38); }
+    }
+    .banner-overtime { animation: bannerPulse 1.2s infinite ease-in-out; }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Phone frame styling */
+    .phone-frame {
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* Hide print container on screen */
+    #print-sheet { display: none; }
+
+    /* Pure black-and-white @media print stylesheet for QR Stickers */
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #app-root, .no-print { display: none !important; }
+      #print-sheet {
+        display: block !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .print-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12mm !important;
+      }
+      .print-single {
+        display: flex !important;
+        justify-content: center !important;
+        padding-top: 12mm !important;
+      }
+      .print-sticker {
+        border: 2.5px solid #000000 !important;
+        border-radius: 12px !important;
+        padding: 16px !important;
+        text-align: center !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        width: 100% !important;
+        max-width: 86mm !important;
+      }
+      .print-sticker canvas, .print-sticker img {
+        margin: 10px auto !important;
+        display: block !important;
+      }
+      .print-steps {
+        border-top: 1.5px dashed #000000 !important;
+        margin-top: 10px !important;
+        padding-top: 8px !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- PRINT-ONLY PURE B&W QR STICKER SHEET -->
+  <div id="print-sheet" aria-hidden="true"></div>
+
+  <!-- MAIN APPLICATION ROOT -->
+  <div id="app-root" class="min-h-screen flex flex-col">
+
+    <!-- TOP NAVIGATION & VIEW SWITCHER -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 no-print">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity="0.25"></circle>
+              <path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="brand-name" class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">CueZone Pool Parlour</h1>
+              <span id="sync-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate">Model 1 &bull; QR Self-Start &amp; Timer System</p>
+          </div>
+        </div>
+
+        <!-- Segmented View Switcher -->
+        <nav aria-label="View Switcher" class="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-1 gap-0.5">
+          <button type="button" data-view="owner" onclick="switchView('owner')" class="view-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            Owner Dashboard
+          </button>
+          <button type="button" data-view="customer" onclick="switchView('customer')" class="view-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            Customer QR Phone
+          </button>
+          <button type="button" data-view="split" onclick="switchView('split')" class="view-tab hidden md:inline-flex px-3.5 py-1.5 rounded-lg text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            Split View
+          </button>
+        </nav>
+
+        <!-- Quick Utility Controls -->
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="testAlarm()" title="Test two-tone alarm & unlock audio" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <span>🔔</span><span class="hidden lg:inline">Test</span>
+          </button>
+          <button type="button" id="btn-mute" onclick="toggleMute()" title="Mute or unmute alarm audio" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <span id="mute-icon">🔊</span><span id="mute-label" class="hidden sm:inline">On</span>
+          </button>
+          <button type="button" onclick="openSettingsModal()" title="Parlour Settings" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <span>⚙️</span><span class="hidden lg:inline">Settings</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- OFFLINE BANNER -->
+    <div id="offline-banner" class="hidden bg-amber-500/15 border-b border-amber-500/40 px-4 py-1.5 text-center text-xs font-medium text-amber-200 no-print">
+      Offline mode — using local browser storage &amp; cross-tab sync.
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5">
+      <div id="view-layout" class="grid grid-cols-1 gap-6 items-start">
+
+        <!-- =============================================================== -->
+        <!-- PANE A: OWNER DASHBOARD                                         -->
+        <!-- =============================================================== -->
+        <section id="owner-pane" class="space-y-5 min-w-0">
+
+          <!-- OVERTIME PULSING ALARM BANNER -->
+          <div id="overtime-banner" class="hidden banner-overtime border-2 border-red-500 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-3 h-3 rounded-full bg-red-500 animate-ping shrink-0"></span>
+              <div class="min-w-0">
+                <h2 class="text-sm sm:text-base font-extrabold text-red-100">TIME UP — Overtime Alarm Active</h2>
+                <p id="overtime-banner-text" class="text-xs sm:text-sm text-red-200 truncate">Table timer has expired.</p>
+              </div>
+            </div>
+            <button type="button" onclick="silenceAlarm()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm shrink-0 transition focus:outline-none focus:ring-2 focus:ring-white">
+              Silence Alarm
+            </button>
+          </div>
+
+          <!-- KPI STRIP -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active Tables</p>
+              <p class="mt-1 flex items-baseline gap-1.5">
+                <span id="kpi-active" class="text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-emerald-400">0</span>
+                <span id="kpi-total" class="text-xs font-mono text-slate-500">/ 4</span>
+              </p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pending Requests</p>
+              <p id="kpi-pending" class="mt-1 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-amber-400">0</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Overtime</p>
+              <p id="kpi-overtime" class="mt-1 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-red-400">0</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Today's Paid (₹)</p>
+              <p id="kpi-revenue" class="mt-1 text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white">₹0</p>
+            </div>
+          </div>
+
+          <!-- PENDING QR REQUESTS QUEUE -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <h2 class="text-sm sm:text-base font-bold text-white">Pending QR Requests</h2>
+                <span id="pending-count-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">0</span>
+              </div>
+              <p class="text-xs text-slate-400">Approve to atomically start or extend a table timer</p>
+            </div>
+            <div id="requests-queue" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- POOL TABLES GRID -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-white">Pool Tables</h2>
+                <span id="rate-chip" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">₹150/hr</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-wakelock" onclick="toggleWakeLock()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 transition">
+                  Keep Awake: Off
+                </button>
+                <button type="button" onclick="printAllQRs()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                  <span>🖨️</span> Print All QRs
+                </button>
+                <button type="button" onclick="addTable()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                  + Add Table
+                </button>
+              </div>
+            </div>
+
+            <div id="tables-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- SESSIONS LOG & CSV EXPORT -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="px-4 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-white">Sessions Log</h2>
+                <p class="text-[11px] text-slate-400">Active &amp; completed games with payment tracking</p>
+              </div>
+              <button type="button" onclick="exportSessionsCSV()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                <span>⬇️</span> Export CSV
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-950/70 text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                    <th class="px-3.5 py-2.5 font-semibold">Table</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Source</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Started</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Ended</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Mins</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Amount</th>
+                    <th class="px-3.5 py-2.5 font-semibold">UTR</th>
+                    <th class="px-3.5 py-2.5 font-semibold text-right">Payment</th>
+                  </tr>
+                </thead>
+                <tbody id="sessions-tbody" class="divide-y divide-slate-800/70">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- PANE B: CUSTOMER QR PHONE SIMULATOR                             -->
+        <!-- =============================================================== -->
+        <section id="customer-pane" class="hidden flex flex-col items-center min-w-0">
+          <div class="w-full max-w-[390px]">
+            <!-- Sleek Phone Frame -->
+            <div class="phone-frame bg-slate-900 border-[6px] border-slate-800 rounded-[2.6rem] overflow-hidden flex flex-col">
+              
+              <!-- Phone Notch & Simulator Bar -->
+              <div class="bg-slate-950 px-4 pt-3 pb-2.5 border-b border-slate-800/80 space-y-2">
+                <div class="w-20 h-1.5 bg-slate-800 rounded-full mx-auto"></div>
+                <div class="flex items-center justify-between gap-2">
+                  <select id="cust-table-select" aria-label="Select Pool Table" onchange="selectCustomerTable(this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <!-- Populated by JS -->
+                  </select>
+                  <button type="button" onclick="simulateNewPhone()" title="Switch to a different simulated customer phone ID" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-emerald-300 shrink-0 transition">
+                    New Phone
+                  </button>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <span>Simulated QR Scan</span>
+                  <span id="cust-device-label">Phone #1</span>
+                </div>
+              </div>
+
+              <!-- Customer App Content -->
+              <div id="customer-screen" class="bg-slate-950 min-h-[540px] max-h-[680px] overflow-y-auto p-4 flex flex-col">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: END & BILL                                                 -->
+  <!-- ================================================================= -->
+  <div id="modal-bill" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <h3 class="text-base font-bold text-white">End &amp; Bill Session</h3>
+        <button type="button" onclick="closeModal('modal-bill')" class="text-slate-400 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between"><span class="text-slate-400">Table</span><span id="bill-table" class="font-bold text-white"></span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Planned Duration</span><span id="bill-planned" class="font-mono text-slate-200"></span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Actual Elapsed</span><span id="bill-elapsed" class="font-mono text-slate-200"></span></div>
+        </div>
+        <div>
+          <label for="bill-amount" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Final Amount (₹)</label>
+          <input id="bill-amount" type="number" min="0" step="1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-lg font-mono font-bold text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Payment Method</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="bill-method-upi" onclick="setBillMethod('upi')" class="py-2 rounded-xl border text-xs font-bold transition">UPI</button>
+            <button type="button" id="bill-method-cash" onclick="setBillMethod('cash')" class="py-2 rounded-xl border text-xs font-bold transition">Cash</button>
+          </div>
+        </div>
+        <label class="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
+          <input id="bill-mark-paid" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded" />
+          <span>Mark as Paid immediately</span>
+        </label>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('modal-bill')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs">Cancel</button>
+          <button type="button" onclick="confirmEndAndBill()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Confirm &amp; Close Table</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: SINGLE TABLE QR STICKER                                    -->
+  <!-- ================================================================= -->
+  <div id="modal-qr" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <h3 class="text-base font-bold text-white">Table QR Sticker</h3>
+        <button type="button" onclick="closeModal('modal-qr')" class="text-slate-400 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-5 flex flex-col items-center space-y-4">
+        <div class="bg-white text-black rounded-2xl p-5 w-full max-w-[270px] text-center border-2 border-slate-200 shadow-lg">
+          <p id="qr-parlour" class="text-[10px] font-extrabold uppercase tracking-widest text-slate-700"></p>
+          <h4 id="qr-label" class="text-2xl font-black text-black mt-0.5"></h4>
+          <p id="qr-rate" class="text-xs font-bold text-slate-700"></p>
+          <div id="qr-canvas-box" class="my-3 flex items-center justify-center min-h-[168px]"></div>
+          <p class="text-[11px] font-extrabold text-black border-t border-dashed border-slate-400 pt-2">1. Scan &rarr; 2. Pick Time &rarr; 3. Pay &amp; Play</p>
+        </div>
+        <div class="w-full grid grid-cols-2 gap-2">
+          <button type="button" onclick="rotateCurrentQRToken()" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-300 transition">Rotate QR Token</button>
+          <button type="button" onclick="printSingleQR()" class="py-2 rounded-xl bg-white hover:bg-slate-200 text-black text-xs font-bold transition">🖨️ Print Sticker</button>
+        </div>
+        <button type="button" onclick="jumpToCustomerPhoneForQR()" class="w-full py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">
+          Open in Customer QR Phone &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: SETTINGS                                                   -->
+  <!-- ================================================================= -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <h3 class="text-base font-bold text-white">Parlour Settings</h3>
+        <button type="button" onclick="closeModal('modal-settings')" class="text-slate-400 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label for="set-name" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Parlour Name</label>
+          <input id="set-name" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="set-upi" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Owner UPI ID</label>
+            <input id="set-upi" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="set-rate" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Hourly Rate (₹)</label>
+            <input id="set-rate" type="number" min="10" step="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="space-y-2.5 bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-xs">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-slate-200 font-medium">Show UPI Payment Step on QR</span>
+            <input id="set-require-upi" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-slate-200 font-medium">Enable Alarm Sound</span>
+            <input id="set-alarm-enabled" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+          </label>
+        </div>
+        <div>
+          <label for="set-pin" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Optional Owner PIN (blank = unlocked)</label>
+          <input id="set-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Disabled by default" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('modal-settings')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs">Cancel</button>
+          <button type="button" onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: REJECT REQUEST REASON                                      -->
+  <!-- ================================================================= -->
+  <div id="modal-reject" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <h3 class="text-base font-bold text-white">Reject QR Request</h3>
+        <button type="button" onclick="closeModal('modal-reject')" class="text-slate-400 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-5 space-y-3 text-sm">
+        <label for="reject-reason" class="block text-xs font-semibold text-slate-400">Reason shown to customer (optional)</label>
+        <input id="reject-reason" type="text" placeholder="e.g. Payment not received yet" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-red-500" />
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('modal-reject')" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs">Cancel</button>
+          <button type="button" onclick="confirmRejectRequest()" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs">Reject Request</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MODAL: OWNER PIN LOCK (ONLY IF PIN IS SET IN SETTINGS)            -->
+  <!-- ================================================================= -->
+  <div id="modal-pin" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/95 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-xl">🔒</div>
+      <h3 class="text-base font-bold text-white">Owner Dashboard Locked</h3>
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Enter PIN" class="w-full text-center tracking-[0.4em] bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-lg font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <p id="pin-error" class="hidden text-xs text-red-400 font-medium">Incorrect PIN</p>
+      <button type="button" onclick="verifyPin()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">Unlock</button>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-800 border border-slate-600 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-medium no-print"></div>
+
+  <!-- ================================================================= -->
+  <!-- APPLICATION LOGIC (ES MODULE WITH FIREBASE + LOCAL FALLBACK)      -->
+  <!-- ================================================================= -->
+  <script type="module">
+    const STORAGE_KEY = 'cuezone_model1_state_v1';
+    const CHANNEL_NAME = 'cuezone_model1_sync';
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    // Helper: escape HTML to prevent XSS
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function genToken(len = 12) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function genId(prefix = 'id') {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    // Default seeded state
+    function createDefaultState() {
+      return {
+        config: {
+          name: 'CueZone Pool Parlour',
+          upiId: 'yourname@okaxis',
+          hourlyRate: 150,
+          showUpiStep: true,
+          alarmEnabled: true,
+          ownerPin: '' // disabled by default
+        },
+        tables: [
+          { id: 'table-1', label: 'Table 1', token: genToken(), status: 'idle', currentSessionId: null, ownerDeviceId: null, startedAtMs: null, endAtMs: null, pausedRemainingMs: null, durationMin: 0, expectedAmount: 0 },
+          { id: 'table-2', label: 'Table 2', token: genToken(), status: 'idle', currentSessionId: null, ownerDeviceId: null, startedAtMs: null, endAtMs: null, pausedRemainingMs: null, durationMin: 0, expectedAmount: 0 },
+          { id: 'table-3', label: 'Table 3', token: genToken(), status: 'idle', currentSessionId: null, ownerDeviceId: null, startedAtMs: null, endAtMs: null, pausedRemainingMs: null, durationMin: 0, expectedAmount: 0 },
+          { id: 'table-4', label: 'Table 4', token: genToken(), status: 'idle', currentSessionId: null, ownerDeviceId: null, startedAtMs: null, endAtMs: null, pausedRemainingMs: null, durationMin: 0, expectedAmount: 0 }
+        ],
+        requests: [],
+        sessions: []
+      };
+    }
+
+    // Local runtime state
+    let state = loadLocalState();
+    let currentView = window.innerWidth >= 1024 ? 'split' : 'owner';
+    let selectedCustTableId = state.tables[0]?.id || 'table-1';
+    let customerDeviceNum = 1;
+    let customerDeviceId = 'phone-1';
+    let custSelectedMin = 60;
+    let custStep = 'select'; // 'select' | 'upi'
+    let custUtr = '';
+    let custUtrError = '';
+    let billTargetTableId = null;
+    let billMethod = 'upi';
+    let qrTargetTableId = null;
+    let rejectTargetReqId = null;
+    let pinUnlocked = true;
+
+    // Alarm & Wake Lock
+    let audioCtx = null;
+    let alarmInterval = null;
+    let alarmSilenced = false;
+    let isMuted = false;
+    let wakeLock = null;
+    let useFirebase = false;
+
+    // Firebase references (populated only if __firebase_config exists)
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'cuezone-model1';
+    let fbFns = null;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tables) && parsed.config) return parsed;
+        }
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+      return createDefaultState();
+    }
+
+    function persistLocal(broadcast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (broadcast && syncChannel) syncChannel.postMessage({ type: 'SYNC_STATE', ts: Date.now() });
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }
+
+    // Optional Firebase initialization (silent anonymous/custom-token auth, zero login wall)
+    async function initFirebaseIfAvailable() {
+      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        updateSyncBadge('Local Sync', false);
+        return;
+      }
+      try {
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = appMod.initializeApp(firebaseConfig);
+        auth = authMod.getAuth(app);
+        db = fsMod.getFirestore(app);
+        fbFns = fsMod;
+
+        // RULE 3: Authenticate BEFORE any Firestore query
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await authMod.signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await authMod.signInAnonymously(auth);
+        }
+        fbUser = auth.currentUser;
+        if (!fbUser) return;
+
+        useFirebase = true;
+        updateSyncBadge('Cloud Live', true);
+
+        // RULE 1: Strict /artifacts/{appId}/public/data/{collectionName} paths
+        const basePath = ['artifacts', appId, 'public', 'data'];
+        const cfgRef = fsMod.doc(db, ...basePath, 'publicConfig', 'parlour');
+        const cfgSnap = await fsMod.getDoc(cfgRef);
+        if (!cfgSnap.exists()) {
+          await fsMod.setDoc(cfgRef, state.config);
+          for (const t of state.tables) {
+            await fsMod.setDoc(fsMod.doc(db, ...basePath, 'tables', t.id), t);
+          }
+        }
+
+        // RULE 2: Simple collection queries + error callbacks
+        fsMod.onSnapshot(cfgRef, (snap) => {
+          if (snap.exists()) {
+            state.config = { ...state.config, ...snap.data() };
+            persistLocal(false);
+            renderAll();
+          }
+        }, (err) => console.warn('config snapshot error:', err));
+
+        fsMod.onSnapshot(fsMod.collection(db, ...basePath, 'tables'), (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => (a.label || '').localeCompare(b.label || ''));
+          if (list.length) {
+            state.tables = list;
+            if (!state.tables.some(t => t.id === selectedCustTableId)) selectedCustTableId = list[0].id;
+            persistLocal(false);
+            renderAll();
+          }
+        }, (err) => console.warn('tables snapshot error:', err));
+
+        fsMod.onSnapshot(fsMod.collection(db, ...basePath, 'requests'), (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          state.requests = list;
+          persistLocal(false);
+          renderAll();
+        }, (err) => console.warn('requests snapshot error:', err));
+
+        fsMod.onSnapshot(fsMod.collection(db, ...basePath, 'sessions'), (snap) => {
+          const list = [];
+          snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => (b.startedAtMs || 0) - (a.startedAtMs || 0));
+          state.sessions = list;
+          persistLocal(false);
+          renderAll();
+        }, (err) => console.warn('sessions snapshot error:', err));
+
+      } catch (e) {
+        console.warn('Firebase unavailable, using localStorage fallback:', e);
+        useFirebase = false;
+        updateSyncBadge('Local Sync', false);
+      }
+    }
+
+    function updateSyncBadge(text, isCloud) {
+      const b = document.getElementById('sync-badge');
+      if (!b) return;
+      b.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isCloud ? 'bg-emerald-400' : 'bg-cyan-400'}"></span>${esc(text)}`;
+    }
+
+    async function writeConfig() {
+      persistLocal();
+      if (useFirebase && fbUser) {
+        try {
+          await fbFns.setDoc(fbFns.doc(db, 'artifacts', appId, 'public', 'data', 'publicConfig', 'parlour'), state.config);
+        } catch (e) { console.warn('writeConfig error:', e); }
+      }
+    }
+
+    async function writeTable(table) {
+      persistLocal();
+      if (useFirebase && fbUser) {
+        try {
+          await fbFns.setDoc(fbFns.doc(db, 'artifacts', appId, 'public', 'data', 'tables', table.id), table);
+        } catch (e) { console.warn('writeTable error:', e); }
+      }
+    }
+
+    async function removeTableDoc(id) {
+      persistLocal();
+      if (useFirebase && fbUser) {
+        try {
+          await fbFns.deleteDoc(fbFns.doc(db, 'artifacts', appId, 'public', 'data', 'tables', id));
+        } catch (e) { console.warn('removeTableDoc error:', e); }
+      }
+    }
+
+    async function writeRequest(req) {
+      persistLocal();
+      if (useFirebase && fbUser) {
+        try {
+          await fbFns.setDoc(fbFns.doc(db, 'artifacts', appId, 'public', 'data', 'requests', req.id), req);
+        } catch (e) { console.warn('writeRequest error:', e); }
+      }
+    }
+
+    async function writeSession(sess) {
+      persistLocal();
+      if (useFirebase && fbUser) {
+        try {
+          await fbFns.setDoc(fbFns.doc(db, 'artifacts', appId, 'public', 'data', 'sessions', sess.id), sess);
+        } catch (e) { console.warn('writeSession error:', e); }
+      }
+    }
+
+    // Cross-tab fallback sync
+    if (syncChannel) {
+      syncChannel.onmessage = () => {
+        if (!useFirebase) {
+          state = loadLocalState();
+          renderAll();
+        }
+      };
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && !useFirebase) {
+        state = loadLocalState();
+        renderAll();
+      }
+    });
+    window.addEventListener('online', () => document.getElementById('offline-banner').classList.add('hidden'));
+    window.addEventListener('offline', () => document.getElementById('offline-banner').classList.remove('hidden'));
+
+    // ===============================================================
+    // HELPERS: FORMATTING & MATH
+    // ===============================================================
+    function fmtDuration(ms) {
+      const absSec = Math.floor(Math.abs(ms) / 1000);
+      const h = Math.floor(absSec / 3600);
+      const m = Math.floor((absSec % 3600) / 60);
+      const s = absSec % 60;
+      const prefix = ms < 0 ? '+' : '';
+      if (h > 0) return `${prefix}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${prefix}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function fmtClock(ms) {
+      if (!ms) return '—';
+      return new Date(ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function calcPrice(mins) {
+      return Math.round((mins / 60) * Number(state.config.hourlyRate || 150));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function getQRUrl(table) {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?t=${encodeURIComponent(table.id)}&k=${encodeURIComponent(table.token)}`;
+    }
+
+    function renderQRCodeInto(container, text, size = 160) {
+      if (!container) return;
+      container.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text,
+          width: size,
+          height: size,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        container.innerHTML = `
+          <div style="width:${size}px;height:${size}px;border:2px dashed #000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center;font-family:monospace;font-size:10px;color:#000;background:#fff;">
+            <strong>QR Offline</strong>
+            <span style="margin-top:4px;word-break:break-all;">${esc(text.slice(-24))}</span>
+          </div>`;
+      }
+    }
+
+    // ===============================================================
+    // WEB AUDIO TWO-TONE ALARM & WAKE LOCK
+    // ===============================================================
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTwoToneChime() {
+      if (isMuted || !state.config.alarmEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [880, 659.25].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.26, now + idx * 0.18 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.18);
+        osc.stop(now + idx * 0.18 + 0.17);
+      });
+    }
+
+    function fireBrowserNotification(label) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(`Time Up — ${label}`, { body: `${state.config.name}: Countdown has finished.` }); } catch (e) {}
+      }
+    }
+
+    function syncAlarmLoop(overtimeTables) {
+      const banner = document.getElementById('overtime-banner');
+      if (overtimeTables.length > 0 && !alarmSilenced) {
+        banner.classList.remove('hidden');
+        document.getElementById('overtime-banner-text').textContent = `Overtime: ${overtimeTables.map(t => t.label).join(', ')}`;
+        if (!alarmInterval) {
+          playTwoToneChime();
+          alarmInterval = setInterval(playTwoToneChime, 2400);
+        }
+      } else {
+        banner.classList.add('hidden');
+        if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+      }
+    }
+
+    window.testAlarm = () => {
+      ensureAudio();
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      if (isMuted || !state.config.alarmEnabled) return showToast('Alarm is muted or disabled in Settings.');
+      playTwoToneChime();
+      showToast('🔔 Alarm chime tested & audio unlocked');
+    };
+
+    window.silenceAlarm = () => {
+      alarmSilenced = true;
+      if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+      document.getElementById('overtime-banner').classList.add('hidden');
+      showToast('Alarm silenced');
+    };
+
+    window.toggleMute = () => {
+      isMuted = !isMuted;
+      const btn = document.getElementById('btn-mute');
+      document.getElementById('mute-icon').textContent = isMuted ? '🔇' : '🔊';
+      document.getElementById('mute-label').textContent = isMuted ? 'Muted' : 'On';
+      btn.className = isMuted
+        ? 'px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-semibold text-red-300 transition flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-red-500'
+        : 'px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-emerald-500';
+      if (!isMuted) ensureAudio();
+    };
+
+    window.toggleWakeLock = async () => {
+      const btn = document.getElementById('btn-wakelock');
+      if (!('wakeLock' in navigator)) return showToast('Screen Wake Lock not supported in this browser.');
+      try {
+        if (wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+          btn.textContent = 'Keep Awake: Off';
+        } else {
+          wakeLock = await navigator.wakeLock.request('screen');
+          btn.textContent = 'Keep Awake: On';
+          wakeLock.addEventListener('release', () => { wakeLock = null; btn.textContent = 'Keep Awake: Off'; });
+          showToast('Screen will stay awake while visible');
+        }
+      } catch (e) {
+        showToast('Could not acquire Wake Lock');
+      }
+    };
+
+    // ===============================================================
+    // VIEW SWITCHER & MODALS
+    // ===============================================================
+    window.switchView = (view) => {
+      currentView = view;
+      const layout = document.getElementById('view-layout');
+      const ownerPane = document.getElementById('owner-pane');
+      const custPane = document.getElementById('customer-pane');
+
+      if (view === 'owner') {
+        layout.className = 'grid grid-cols-1 gap-6 items-start';
+        ownerPane.classList.remove('hidden');
+        custPane.classList.add('hidden');
+      } else if (view === 'customer') {
+        layout.className = 'grid grid-cols-1 gap-6 items-start';
+        ownerPane.classList.add('hidden');
+        custPane.classList.remove('hidden');
+      } else {
+        layout.className = 'grid grid-cols-1 lg:grid-cols-[1fr_390px] gap-6 items-start';
+        ownerPane.classList.remove('hidden');
+        custPane.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.view-tab').forEach((btn) => {
+        const active = btn.dataset.view === view;
+        btn.className = active
+          ? `view-tab ${btn.dataset.view === 'split' ? 'hidden md:inline-flex' : ''} px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition focus:outline-none focus:ring-2 focus:ring-emerald-400`
+          : `view-tab ${btn.dataset.view === 'split' ? 'hidden md:inline-flex' : ''} px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition focus:outline-none focus:ring-2 focus:ring-emerald-500`;
+      });
+
+      if (view !== 'customer' && state.config.ownerPin && !pinUnlocked) {
+        openModal('modal-pin');
+      }
+      renderAll();
+    };
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    window.closeModal = (id) => {
+      const m = document.getElementById(id);
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    };
+
+    window.verifyPin = () => {
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === state.config.ownerPin) {
+        pinUnlocked = true;
+        document.getElementById('pin-error').classList.add('hidden');
+        document.getElementById('pin-input').value = '';
+        closeModal('modal-pin');
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    };
+
+    // ===============================================================
+    // OWNER ACTIONS (TABLES, REQUESTS, SESSIONS)
+    // ===============================================================
+    window.addTable = async () => {
+      const nextNum = state.tables.length + 1;
+      const newTable = {
+        id: genId('table'),
+        label: `Table ${nextNum}`,
+        token: genToken(),
+        status: 'idle',
+        currentSessionId: null,
+        ownerDeviceId: null,
+        startedAtMs: null,
+        endAtMs: null,
+        pausedRemainingMs: null,
+        durationMin: 0,
+        expectedAmount: 0
+      };
+      state.tables.push(newTable);
+      await writeTable(newTable);
+      renderAll();
+      showToast(`Added ${newTable.label}`);
+    };
+
+    window.deleteTable = async (id) => {
+      const t = state.tables.find(x => x.id === id);
+      if (!t || t.status !== 'idle') return showToast('Only idle tables can be removed.');
+      state.tables = state.tables.filter(x => x.id !== id);
+      if (selectedCustTableId === id) selectedCustTableId = state.tables[0]?.id || '';
+      await removeTableDoc(id);
+      renderAll();
+      showToast(`Removed ${t.label}`);
+    };
+
+    window.manualStart = async (tableId, mins) => {
+      ensureAudio();
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t || t.status !== 'idle') return showToast('Table is already occupied.');
+      const now = Date.now();
+      const amount = calcPrice(mins);
+      const sessId = genId('sess');
+      t.status = 'active';
+      t.currentSessionId = sessId;
+      t.ownerDeviceId = 'owner-manual';
+      t.startedAtMs = now;
+      t.endAtMs = now + mins * 60000;
+      t.pausedRemainingMs = null;
+      t.durationMin = mins;
+      t.expectedAmount = amount;
+      alarmSilenced = false;
+
+      const sess = {
+        id: sessId,
+        tableId: t.id,
+        tableLabel: t.label,
+        source: 'MANUAL',
+        startedAtMs: now,
+        endedAtMs: null,
+        billedMin: mins,
+        amount,
+        paymentStatus: 'unpaid',
+        paymentMethod: 'cash',
+        utrRef: ''
+      };
+      state.sessions.unshift(sess);
+      await writeTable(t);
+      await writeSession(sess);
+      renderAll();
+      showToast(`${t.label} started (${mins} min)`);
+    };
+
+    window.togglePause = async (tableId) => {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      if (t.status === 'active' || t.status === 'overtime') {
+        t.pausedRemainingMs = Math.max(0, t.endAtMs - Date.now());
+        t.status = 'paused';
+        await writeTable(t);
+        renderAll();
+        showToast(`${t.label} paused`);
+      } else if (t.status === 'paused') {
+        t.endAtMs = Date.now() + (t.pausedRemainingMs || 0);
+        t.pausedRemainingMs = null;
+        t.status = 'active';
+        alarmSilenced = false;
+        await writeTable(t);
+        renderAll();
+        showToast(`${t.label} resumed`);
+      }
+    };
+
+    window.extendTable = async (tableId, extraMin) => {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t || t.status === 'idle') return;
+      const extraAmt = calcPrice(extraMin);
+      if (t.status === 'paused') {
+        t.pausedRemainingMs = (t.pausedRemainingMs || 0) + extraMin * 60000;
+      } else {
+        const base = Math.max(Date.now(), t.endAtMs || Date.now());
+        t.endAtMs = base + extraMin * 60000;
+        t.status = 'active';
+      }
+      t.durationMin += extraMin;
+      t.expectedAmount += extraAmt;
+      alarmSilenced = false;
+
+      const sess = state.sessions.find(s => s.id === t.currentSessionId);
+      if (sess) {
+        sess.billedMin = t.durationMin;
+        sess.amount = t.expectedAmount;
+        await writeSession(sess);
+      }
+      await writeTable(t);
+      renderAll();
+      showToast(`+${extraMin}m added to ${t.label}`);
+    };
+
+    window.approveRequest = async (reqId) => {
+      ensureAudio();
+      const req = state.requests.find(r => r.id === reqId);
+      if (!req || req.status !== 'pending') return;
+      const t = state.tables.find(x => x.id === req.tableId);
+      if (!t) return;
+
+      if (req.type === 'start') {
+        if (t.status !== 'idle') return showToast(`${t.label} is no longer idle — cannot start.`);
+        const now = Date.now();
+        const sessId = genId('sess');
+        t.status = 'active';
+        t.currentSessionId = sessId;
+        t.ownerDeviceId = req.customerDeviceId;
+        t.startedAtMs = now;
+        t.endAtMs = now + req.durationMin * 60000;
+        t.pausedRemainingMs = null;
+        t.durationMin = req.durationMin;
+        t.expectedAmount = req.amount;
+        alarmSilenced = false;
+
+        const sess = {
+          id: sessId,
+          tableId: t.id,
+          tableLabel: t.label,
+          source: 'QR',
+          startedAtMs: now,
+          endedAtMs: null,
+          billedMin: req.durationMin,
+          amount: req.amount,
+          paymentStatus: req.paymentMode === 'upi' ? 'paid' : 'unpaid',
+          paymentMethod: req.paymentMode,
+          utrRef: req.utrRef || ''
+        };
+        state.sessions.unshift(sess);
+        req.status = 'approved';
+        await writeTable(t);
+        await writeSession(sess);
+        await writeRequest(req);
+        showToast(`Approved & started ${t.label} (${req.durationMin}m)`);
+      } else {
+        // Extend request
+        if (t.status === 'idle') return showToast(`${t.label} is idle — cannot extend.`);
+        const base = t.status === 'paused' ? null : Math.max(Date.now(), t.endAtMs || Date.now());
+        if (t.status === 'paused') t.pausedRemainingMs = (t.pausedRemainingMs || 0) + req.durationMin * 60000;
+        else { t.endAtMs = base + req.durationMin * 60000; t.status = 'active'; }
+        t.durationMin += req.durationMin;
+        t.expectedAmount += req.amount;
+        alarmSilenced = false;
+
+        const sess = state.sessions.find(s => s.id === t.currentSessionId);
+        if (sess) {
+          sess.billedMin = t.durationMin;
+          sess.amount = t.expectedAmount;
+          await writeSession(sess);
+        }
+        req.status = 'approved';
+        await writeTable(t);
+        await writeRequest(req);
+        showToast(`Extended ${t.label} by +${req.durationMin}m`);
+      }
+      renderAll();
+    };
+
+    window.openRejectModal = (reqId) => {
+      rejectTargetReqId = reqId;
+      document.getElementById('reject-reason').value = '';
+      openModal('modal-reject');
+    };
+
+    window.confirmRejectRequest = async () => {
+      const req = state.requests.find(r => r.id === rejectTargetReqId);
+      if (!req) return closeModal('modal-reject');
+      req.status = 'rejected';
+      req.rejectReason = document.getElementById('reject-reason').value.trim() || 'Declined by owner';
+      await writeRequest(req);
+      closeModal('modal-reject');
+      renderAll();
+      showToast('Request rejected');
+    };
+
+    window.openBillModal = (tableId) => {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t || t.status === 'idle') return;
+      billTargetTableId = tableId;
+      const elapsedMin = Math.max(1, Math.round((Date.now() - (t.startedAtMs || Date.now())) / 60000));
+      const sess = state.sessions.find(s => s.id === t.currentSessionId);
+      document.getElementById('bill-table').textContent = t.label;
+      document.getElementById('bill-planned').textContent = `${t.durationMin} min`;
+      document.getElementById('bill-elapsed').textContent = `${elapsedMin} min`;
+      document.getElementById('bill-amount').value = t.expectedAmount;
+      billMethod = sess?.paymentMethod || 'upi';
+      document.getElementById('bill-mark-paid').checked = true;
+      updateBillMethodUI();
+      openModal('modal-bill');
+    };
+
+    window.setBillMethod = (m) => { billMethod = m; updateBillMethodUI(); };
+    function updateBillMethodUI() {
+      const upi = document.getElementById('bill-method-upi');
+      const cash = document.getElementById('bill-method-cash');
+      upi.className = billMethod === 'upi'
+        ? 'py-2 rounded-xl border border-emerald-500 bg-emerald-500/20 text-emerald-300 text-xs font-bold transition'
+        : 'py-2 rounded-xl border border-slate-700 bg-slate-950 text-slate-400 text-xs font-bold transition';
+      cash.className = billMethod === 'cash'
+        ? 'py-2 rounded-xl border border-emerald-500 bg-emerald-500/20 text-emerald-300 text-xs font-bold transition'
+        : 'py-2 rounded-xl border border-slate-700 bg-slate-950 text-slate-400 text-xs font-bold transition';
+    }
+
+    window.confirmEndAndBill = async () => {
+      const t = state.tables.find(x => x.id === billTargetTableId);
+      if (!t) return closeModal('modal-bill');
+      const finalAmt = Math.max(0, Number(document.getElementById('bill-amount').value) || 0);
+      const isPaid = document.getElementById('bill-mark-paid').checked;
+      const now = Date.now();
+      const sess = state.sessions.find(s => s.id === t.currentSessionId);
+      if (sess) {
+        sess.endedAtMs = now;
+        sess.amount = finalAmt;
+        sess.paymentMethod = billMethod;
+        sess.paymentStatus = isPaid ? 'paid' : 'unpaid';
+        await writeSession(sess);
+      }
+      t.status = 'idle';
+      t.currentSessionId = null;
+      t.ownerDeviceId = null;
+      t.startedAtMs = null;
+      t.endAtMs = null;
+      t.pausedRemainingMs = null;
+      t.durationMin = 0;
+      t.expectedAmount = 0;
+      await writeTable(t);
+      closeModal('modal-bill');
+      renderAll();
+      showToast(`${t.label} closed — ₹${finalAmt} (${isPaid ? 'Paid' : 'Unpaid'})`);
+    };
+
+    window.toggleSessionPaid = async (sessId) => {
+      const sess = state.sessions.find(s => s.id === sessId);
+      if (!sess) return;
+      sess.paymentStatus = sess.paymentStatus === 'paid' ? 'unpaid' : 'paid';
+      await writeSession(sess);
+      renderAll();
+    };
+
+    // ===============================================================
+    // QR STICKER MODAL & PURE B&W PRINT SHEET
+    // ===============================================================
+    window.openQRModal = (tableId) => {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      qrTargetTableId = tableId;
+      document.getElementById('qr-parlour').textContent = state.config.name;
+      document.getElementById('qr-label').textContent = t.label;
+      document.getElementById('qr-rate').textContent = `₹${state.config.hourlyRate} / hour`;
+      renderQRCodeInto(document.getElementById('qr-canvas-box'), getQRUrl(t), 160);
+      openModal('modal-qr');
+    };
+
+    window.rotateCurrentQRToken = async () => {
+      const t = state.tables.find(x => x.id === qrTargetTableId);
+      if (!t) return;
+      t.token = genToken();
+      await writeTable(t);
+      renderQRCodeInto(document.getElementById('qr-canvas-box'), getQRUrl(t), 160);
+      showToast(`Rotated QR token for ${t.label}`);
+    };
+
+    window.jumpToCustomerPhoneForQR = () => {
+      if (qrTargetTableId) selectedCustTableId = qrTargetTableId;
+      closeModal('modal-qr');
+      switchView(window.innerWidth >= 1024 ? 'split' : 'customer');
+    };
+
+    function buildPrintStickerHTML(t) {
+      return `
+        <div class="print-sticker">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">${esc(state.config.name)}</div>
+          <div style="font-size:26px;font-weight:900;margin-top:4px;">${esc(t.label)}</div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">₹${esc(state.config.hourlyRate)} / hour</div>
+          <div id="print-qr-${esc(t.id)}" style="display:flex;justify-content:center;"></div>
+          <div class="print-steps">1. Scan &rarr; 2. Pick Time &rarr; 3. Pay &amp; Play</div>
+        </div>`;
+    }
+
+    window.printSingleQR = () => {
+      const t = state.tables.find(x => x.id === qrTargetTableId);
+      if (!t) return;
+      const sheet = document.getElementById('print-sheet');
+      sheet.innerHTML = `<div class="print-single">${buildPrintStickerHTML(t)}</div>`;
+      renderQRCodeInto(document.getElementById(`print-qr-${t.id}`), getQRUrl(t), 190);
+      setTimeout(() => window.print(), 150);
+    };
+
+    window.printAllQRs = () => {
+      const sheet = document.getElementById('print-sheet');
+      sheet.innerHTML = `<div class="print-grid">${state.tables.map(buildPrintStickerHTML).join('')}</div>`;
+      state.tables.forEach(t => renderQRCodeInto(document.getElementById(`print-qr-${t.id}`), getQRUrl(t), 165));
+      setTimeout(() => window.print(), 180);
+    };
+
+    // ===============================================================
+    // SETTINGS & CSV EXPORT
+    // ===============================================================
+    window.openSettingsModal = () => {
+      document.getElementById('set-name').value = state.config.name;
+      document.getElementById('set-upi').value = state.config.upiId;
+      document.getElementById('set-rate').value = state.config.hourlyRate;
+      document.getElementById('set-require-upi').checked = !!state.config.showUpiStep;
+      document.getElementById('set-alarm-enabled').checked = !!state.config.alarmEnabled;
+      document.getElementById('set-pin').value = state.config.ownerPin || '';
+      openModal('modal-settings');
+    };
+
+    window.saveSettings = async () => {
+      state.config.name = document.getElementById('set-name').value.trim() || 'CueZone Pool Parlour';
+      state.config.upiId = document.getElementById('set-upi').value.trim() || 'yourname@okaxis';
+      state.config.hourlyRate = Math.max(10, Number(document.getElementById('set-rate').value) || 150);
+      state.config.showUpiStep = document.getElementById('set-require-upi').checked;
+      state.config.alarmEnabled = document.getElementById('set-alarm-enabled').checked;
+      state.config.ownerPin = document.getElementById('set-pin').value.trim();
+      await writeConfig();
+      closeModal('modal-settings');
+      renderAll();
+      showToast('Settings saved');
+    };
+
+    window.exportSessionsCSV = () => {
+      if (!state.sessions.length) return showToast('No sessions to export.');
+      const header = ['Table', 'Source', 'Started', 'Ended', 'Minutes', 'Amount_INR', 'PaymentStatus', 'Method', 'UTR'];
+      const rows = state.sessions.map(s => [
+        `"${(s.tableLabel || '').replace(/"/g, '""')}"`,
+        s.source || '',
+        fmtClock(s.startedAtMs),
+        fmtClock(s.endedAtMs),
+        s.billedMin || 0,
+        s.amount || 0,
+        s.paymentStatus || '',
+        s.paymentMethod || '',
+        `"${(s.utrRef || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cuezone-sessions-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported');
+    };
+
+    // ===============================================================
+    // CUSTOMER QR PHONE ACTIONS (4-STATE FLOW)
+    // ===============================================================
+    window.selectCustomerTable = (id) => {
+      selectedCustTableId = id;
+      custStep = 'select';
+      custUtr = '';
+      custUtrError = '';
+      renderCustomerScreen();
+    };
+
+    window.simulateNewPhone = () => {
+      customerDeviceNum += 1;
+      customerDeviceId = `phone-${customerDeviceNum}`;
+      document.getElementById('cust-device-label').textContent = `Phone #${customerDeviceNum}`;
+      custStep = 'select';
+      custUtr = '';
+      custUtrError = '';
+      renderCustomerScreen();
+      showToast(`Switched to simulated Phone #${customerDeviceNum}`);
+    };
+
+    window.custPickMin = (mins) => { custSelectedMin = mins; renderCustomerScreen(); };
+    window.custContinue = () => {
+      if (state.config.showUpiStep) custStep = 'upi';
+      else submitCustomerRequest('cash');
+      renderCustomerScreen();
+    };
+    window.custBack = () => { custStep = 'select'; custUtrError = ''; renderCustomerScreen(); };
+    window.custSetUtr = (val) => {
+      custUtr = val.replace(/\D/g, '').slice(0, 12);
+      custUtrError = '';
+    };
+
+    window.submitCustomerRequest = async (paymentMode) => {
+      if (paymentMode === 'upi' && custUtr.length > 0 && !/^\d{12}$/.test(custUtr)) {
+        custUtrError = 'UTR must be exactly 12 digits (or leave blank).';
+        return renderCustomerScreen();
+      }
+      const t = state.tables.find(x => x.id === selectedCustTableId);
+      if (!t || t.status !== 'idle') return showToast('This table is currently occupied.');
+      const req = {
+        id: genId('req'),
+        tableId: t.id,
+        tableLabel: t.label,
+        token: t.token,
+        type: 'start',
+        durationMin: custSelectedMin,
+        amount: calcPrice(custSelectedMin),
+        paymentMode,
+        utrRef: paymentMode === 'upi' ? custUtr : '',
+        customerDeviceId,
+        status: 'pending',
+        createdAtMs: Date.now()
+      };
+      state.requests.unshift(req);
+      custStep = 'select';
+      await writeRequest(req);
+      renderAll();
+      showToast(`Request sent for ${t.label}`);
+    };
+
+    window.submitExtendRequest = async (extraMin) => {
+      const t = state.tables.find(x => x.id === selectedCustTableId);
+      if (!t || t.status === 'idle') return;
+      const req = {
+        id: genId('req'),
+        tableId: t.id,
+        tableLabel: t.label,
+        token: t.token,
+        type: 'extend',
+        durationMin: extraMin,
+        amount: calcPrice(extraMin),
+        paymentMode: 'upi',
+        utrRef: '',
+        customerDeviceId,
+        status: 'pending',
+        createdAtMs: Date.now()
+      };
+      state.requests.unshift(req);
+      await writeRequest(req);
+      renderAll();
+      showToast(`Extension request (+${extraMin}m) sent`);
+    };
+
+    window.custTryAgain = async (reqId) => {
+      const req = state.requests.find(r => r.id === reqId);
+      if (req) {
+        state.requests = state.requests.filter(r => r.id !== reqId);
+        persistLocal();
+      }
+      custStep = 'select';
+      custUtr = '';
+      custUtrError = '';
+      renderCustomerScreen();
+    };
+
+    // ===============================================================
+    // RENDERING ENGINE
+    // ===============================================================
+    function renderOwnerDashboard() {
+      const now = Date.now();
+      let activeCount = 0, overtimeCount = 0;
+      const overtimeTables = [];
+
+      state.tables.forEach(t => {
+        if (t.status === 'active' || t.status === 'overtime') {
+          activeCount++;
+          if (t.endAtMs && now >= t.endAtMs) {
+            if (t.status !== 'overtime') {
+              t.status = 'overtime';
+              fireBrowserNotification(t.label);
+            }
+            overtimeCount++;
+            overtimeTables.push(t);
+          }
+        } else if (t.status === 'paused') {
+          activeCount++;
+        }
+      });
+
+      const pendingReqs = state.requests.filter(r => r.status === 'pending');
+      const paidRev = state.sessions
+        .filter(s => s.paymentStatus === 'paid')
+        .reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+
+      document.getElementById('brand-name').textContent = state.config.name;
+      document.getElementById('rate-chip').textContent = `₹${state.config.hourlyRate}/hr`;
+      document.getElementById('kpi-active').textContent = activeCount;
+      document.getElementById('kpi-total').textContent = `/ ${state.tables.length}`;
+      document.getElementById('kpi-pending').textContent = pendingReqs.length;
+      document.getElementById('kpi-overtime').textContent = overtimeCount;
+      document.getElementById('kpi-revenue').textContent = `₹${paidRev}`;
+      document.getElementById('pending-count-pill').textContent = pendingReqs.length;
+
+      syncAlarmLoop(overtimeTables);
+
+      // Pending Queue
+      const qEl = document.getElementById('requests-queue');
+      if (!pendingReqs.length) {
+        qEl.innerHTML = `<div class="col-span-full text-center py-5 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">No pending QR requests. Scan a table in Customer QR Phone to test!</div>`;
+      } else {
+        qEl.innerHTML = pendingReqs.map(r => `
+          <div class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-extrabold text-white">${esc(r.tableLabel)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${r.type === 'extend' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/25 text-amber-200'}">${esc(r.type)}</span>
+                </div>
+                <p class="text-xs text-amber-100/90 mt-0.5 font-mono">+${r.durationMin} min &bull; <strong>₹${r.amount}</strong> &bull; ${r.paymentMode === 'upi' ? 'UPI' : 'Cash at counter'}</p>
+              </div>
+              ${r.utrRef ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-mono text-emerald-300">UTR: ${esc(r.utrRef)}</span>` : ''}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="approveRequest('${esc(r.id)}')" class="py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                Approve &amp; ${r.type === 'extend' ? 'Extend' : 'Start'}
+              </button>
+              <button type="button" onclick="openRejectModal('${esc(r.id)}')" class="py-2 rounded-lg bg-slate-800 hover:bg-red-900/60 border border-slate-700 text-red-300 text-xs font-semibold transition">
+                Reject
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Pool Tables Grid
+      const grid = document.getElementById('tables-grid');
+      grid.innerHTML = state.tables.map(t => {
+        const isIdle = t.status === 'idle';
+        const isPaused = t.status === 'paused';
+        const isOvertime = t.status === 'overtime';
+        const remMs = isIdle ? 0 : (isPaused ? (t.pausedRemainingMs || 0) : ((t.endAtMs || now) - now));
+
+        let badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400">IDLE</span>`;
+        let cardCls = 'bg-slate-900 border-slate-800';
+        if (isOvertime) {
+          badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white">OVERTIME</span>`;
+          cardCls = 'card-overtime border-red-500';
+        } else if (t.status === 'active') {
+          badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ACTIVE</span>`;
+          cardCls = 'bg-slate-900 border-emerald-500/45';
+        } else if (isPaused) {
+          badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">PAUSED</span>`;
+          cardCls = 'bg-slate-900 border-amber-500/45';
+        }
+
+        return `
+          <div class="rounded-2xl border p-4 flex flex-col gap-3 transition-all ${cardCls}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="text-base font-extrabold text-white truncate">${esc(t.label)}</h3>
+                ${badge}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openQRModal('${esc(t.id)}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-emerald-300 transition">QR Sticker</button>
+                ${isIdle ? `<button type="button" onclick="deleteTable('${esc(t.id)}')" title="Remove idle table" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-red-900/50 border border-slate-700 text-[11px] text-slate-400 hover:text-red-300 transition">&times;</button>` : ''}
+              </div>
+            </div>
+
+            <!-- Timer Readout -->
+            <div class="bg-slate-950/85 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between">
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">${isIdle ? 'Ready' : (isOvertime ? 'Overtime' : 'Remaining')}</p>
+                <p class="font-mono tabular-nums text-2xl sm:text-3xl font-extrabold ${isOvertime ? 'text-red-400' : (isIdle ? 'text-slate-600' : 'text-white')}">${isIdle ? '00:00' : fmtDuration(remMs)}</p>
+              </div>
+              <div class="text-right text-[11px] font-mono">
+                <p class="text-slate-400">${isIdle ? `₹${state.config.hourlyRate}/hr` : `Bill: <strong class="text-emerald-400">₹${t.expectedAmount}</strong>`}</p>
+                <p class="text-slate-500 mt-0.5">${isIdle ? 'Scan QR or start' : `Ends ${fmtClock(t.endAtMs)}`}</p>
+              </div>
+            </div>
+
+            ${isIdle ? `
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="manualStart('${esc(t.id)}', 30)" class="py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition">30m</button>
+                <button type="button" onclick="manualStart('${esc(t.id)}', 60)" class="py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition">60m</button>
+                <button type="button" onclick="manualStart('${esc(t.id)}', 90)" class="py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition">90m</button>
+                <button type="button" onclick="manualStart('${esc(t.id)}', 120)" class="py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition">2h</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" onclick="togglePause('${esc(t.id)}')" class="py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold transition">${isPaused ? 'Resume' : 'Pause'}</button>
+                <button type="button" onclick="extendTable('${esc(t.id)}', 15)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold transition">+15m</button>
+                <button type="button" onclick="extendTable('${esc(t.id)}', 30)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold transition">+30m</button>
+                <button type="button" onclick="openBillModal('${esc(t.id)}')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">End &amp; Bill</button>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      // Sessions Log Table
+      const tbody = document.getElementById('sessions-tbody');
+      if (!state.sessions.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">No sessions logged yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = state.sessions.slice(0, 30).map(s => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="px-3.5 py-2.5 font-bold text-white whitespace-nowrap">${esc(s.tableLabel)}</td>
+            <td class="px-3.5 py-2.5 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${s.source === 'QR' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-300'}">${esc(s.source)}</span></td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-300 whitespace-nowrap">${fmtClock(s.startedAtMs)}</td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-400 whitespace-nowrap">${s.endedAtMs ? fmtClock(s.endedAtMs) : 'Live'}</td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-200 whitespace-nowrap">${s.billedMin}m</td>
+            <td class="px-3.5 py-2.5 font-mono font-bold text-white whitespace-nowrap">₹${s.amount}</td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-400 whitespace-nowrap">${esc(s.utrRef || '—')}</td>
+            <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+              <button type="button" onclick="toggleSessionPaid('${esc(s.id)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${s.paymentStatus === 'paid' ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-amber-500/15 border-amber-500/40 text-amber-300'}">
+                ${s.paymentStatus === 'paid' ? 'Paid' : 'Mark Paid'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function renderCustomerScreen() {
+      const sel = document.getElementById('cust-table-select');
+      sel.innerHTML = state.tables.map(t => `<option value="${esc(t.id)}" ${t.id === selectedCustTableId ? 'selected' : ''}>${esc(t.label)} (${t.status.toUpperCase()})</option>`).join('');
+
+      const screen = document.getElementById('customer-screen');
+      const t = state.tables.find(x => x.id === selectedCustTableId) || state.tables[0];
+      if (!t) { screen.innerHTML = `<p class="text-center text-slate-400 py-10">No tables available.</p>`; return; }
+
+      const myReqs = state.requests.filter(r => r.tableId === t.id && r.customerDeviceId === customerDeviceId);
+      const pendingReq = myReqs.find(r => r.status === 'pending' && r.type === 'start');
+      const pendingExt = myReqs.find(r => r.status === 'pending' && r.type === 'extend');
+      const rejectedReq = myReqs[0]?.status === 'rejected' && t.status === 'idle' ? myReqs[0] : null;
+      const now = Date.now();
+
+      const headerHTML = `
+        <div class="text-center pb-3 mb-4 border-b border-slate-800">
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">${esc(state.config.name)}</p>
+          <h2 class="text-2xl font-black text-white mt-0.5">${esc(t.label)}</h2>
+          <p class="text-xs font-mono text-slate-400">₹${state.config.hourlyRate}/hr</p>
+        </div>`;
+
+      // Occupied by another customer
+      if (t.status !== 'idle' && t.ownerDeviceId && t.ownerDeviceId !== customerDeviceId) {
+        const remMs = t.status === 'paused' ? (t.pausedRemainingMs || 0) : ((t.endAtMs || now) - now);
+        screen.innerHTML = headerHTML + `
+          <div class="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-6">
+            <div class="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-3xl">🎱</div>
+            <div>
+              <h3 class="text-lg font-extrabold text-white">Table Currently Occupied</h3>
+              <p class="text-xs text-slate-400 mt-1">Another player is using ${esc(t.label)}.</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-3">
+              <p class="text-[10px] uppercase tracking-wider text-slate-500">Time Remaining</p>
+              <p class="font-mono tabular-nums text-2xl font-extrabold text-emerald-400 mt-0.5">${fmtDuration(remMs)}</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // STATE 4: ACTIVE / PAUSED / OVERTIME (Owned by this phone)
+      if (t.status !== 'idle') {
+        const remMs = t.status === 'paused' ? (t.pausedRemainingMs || 0) : ((t.endAtMs || now) - now);
+        const isOT = t.status === 'overtime';
+        screen.innerHTML = headerHTML + `
+          <div class="flex-1 flex flex-col justify-between space-y-5">
+            <div class="bg-slate-900 border ${isOT ? 'border-red-500 card-overtime' : 'border-emerald-500/45'} rounded-2xl p-5 text-center space-y-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${isOT ? 'bg-red-600 text-white' : (t.status === 'paused' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300')}">${esc(t.status)}</span>
+              <p class="font-mono tabular-nums text-5xl font-black tracking-tight ${isOT ? 'text-red-400' : 'text-white'} py-1">${fmtDuration(remMs)}</p>
+              <p class="text-xs text-slate-400 font-mono">Ends at ${fmtClock(t.endAtMs)}</p>
+            </div>
+            <div class="space-y-2.5">
+              <p class="text-xs font-bold text-slate-300 text-center">Need more time?</p>
+              ${pendingExt ? `
+                <div class="bg-amber-500/15 border border-amber-500/40 rounded-xl p-3 text-center text-xs text-amber-200 font-semibold">
+                  ⏳ Waiting for owner to approve +${pendingExt.durationMin}m...
+                </div>
+              ` : `
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button type="button" onclick="submitExtendRequest(15)" class="py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">+15 min (₹${calcPrice(15)})</button>
+                  <button type="button" onclick="submitExtendRequest(30)" class="py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">+30 min (₹${calcPrice(30)})</button>
+                </div>
+              `}
+            </div>
+          </div>`;
+        return;
+      }
+
+      // STATE 3: PENDING OR REJECTED
+      if (pendingReq) {
+        screen.innerHTML = headerHTML + `
+          <div class="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-8">
+            <div class="w-12 h-12 rounded-full border-4 border-slate-800 border-t-amber-400 animate-spin"></div>
+            <div>
+              <h3 class="text-lg font-extrabold text-white">Waiting for Owner</h3>
+              <p class="text-xs text-slate-400 mt-1">${pendingReq.durationMin} min &bull; ₹${pendingReq.amount} (${pendingReq.paymentMode === 'upi' ? 'UPI' : 'Cash'})</p>
+            </div>
+            <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2">Click <strong>Approve &amp; Start</strong> on the Owner Dashboard!</p>
+          </div>`;
+        return;
+      }
+
+      if (rejectedReq) {
+        screen.innerHTML = headerHTML + `
+          <div class="flex-1 flex flex-col items-center justify-center text-center space-y-4 py-8">
+            <div class="w-14 h-14 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-2xl text-red-400">&times;</div>
+            <div>
+              <h3 class="text-lg font-extrabold text-white">Request Declined</h3>
+              <p class="text-xs text-red-300 mt-1">${esc(rejectedReq.rejectReason || 'Declined by owner')}</p>
+            </div>
+            <button type="button" onclick="custTryAgain('${esc(rejectedReq.id)}')" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition">Try Again</button>
+          </div>`;
+        return;
+      }
+
+      // STATE 2: UPI PAYMENT STEP
+      if (custStep === 'upi') {
+        const amt = calcPrice(custSelectedMin);
+        const upiUri = `upi://pay?pa=${encodeURIComponent(state.config.upiId)}&pn=${encodeURIComponent(state.config.name)}&am=${amt}&cu=INR&tn=${encodeURIComponent(t.label)}`;
+        screen.innerHTML = headerHTML + `
+          <div class="flex-1 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <button type="button" onclick="custBack()" class="text-xs font-semibold text-slate-400 hover:text-white">&larr; Change duration</button>
+              <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
+                <p class="text-xs text-slate-400">Amount for ${custSelectedMin} min</p>
+                <p class="text-3xl font-mono font-black text-emerald-400 mt-0.5">₹${amt}</p>
+              </div>
+              <a href="${esc(upiUri)}" class="block w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm text-center transition">
+                Pay via UPI App &rarr;
+              </a>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">12-Digit UTR Number (optional)</label>
+                <input type="text" inputmode="numeric" maxlength="12" value="${esc(custUtr)}" oninput="custSetUtr(this.value)" placeholder="e.g. 436512345678" class="w-full bg-slate-900 border ${custUtrError ? 'border-red-500' : 'border-slate-700'} rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                ${custUtrError ? `<p class="text-[11px] text-red-400 mt-1">${esc(custUtrError)}</p>` : ''}
+              </div>
+            </div>
+            <div class="space-y-2">
+              <button type="button" onclick="submitCustomerRequest('upi')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition">
+                I Have Paid — Request Start
+              </button>
+              <button type="button" onclick="submitCustomerRequest('cash')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs transition">
+                Pay Cash at Counter Instead
+              </button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // STATE 1: IDLE — PICK DURATION
+      const durations = [
+        { min: 30, label: '30 min' },
+        { min: 60, label: '1 Hour' },
+        { min: 90, label: '90 min' },
+        { min: 120, label: '2 Hours' }
+      ];
+      screen.innerHTML = headerHTML + `
+        <div class="flex-1 flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <p class="text-xs font-bold text-slate-300 text-center">Select Play Duration</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${durations.map(d => {
+                const active = custSelectedMin === d.min;
+                return `
+                  <button type="button" onclick="custPickMin(${d.min})" class="p-4 rounded-2xl border-2 text-left transition ${active ? 'bg-emerald-500/15 border-emerald-500 text-white' : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'}">
+                    <div class="text-sm font-extrabold">${d.label}</div>
+                    <div class="text-lg font-mono font-bold ${active ? 'text-emerald-400' : 'text-slate-400'} mt-1">₹${calcPrice(d.min)}</div>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>
+          <button type="button" onclick="custContinue()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-950 transition">
+            Continue (₹${calcPrice(custSelectedMin)}) &rarr;
+          </button>
+        </div>`;
+    }
+
+    function renderAll() {
+      renderOwnerDashboard();
+      renderCustomerScreen();
+    }
+
+    // Boot
+    switchView(currentView);
+    initFirebaseIfAvailable();
+    setInterval(() => {
+      if (state.tables.some(t => t.status === 'active' || t.status === 'overtime')) {
+        renderAll();
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
