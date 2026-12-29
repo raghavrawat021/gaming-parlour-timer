@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Pool Table Timer</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --primary-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --info-soft: rgba(56, 189, 248, 0.14);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 18px 14px;
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .badge-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand small { color: var(--muted); font-size: 0.85rem; display: block; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .pill.active { background: var(--primary-soft); color: #34d399; }
+    .pill.overtime { background: var(--danger-soft); color: #fca5a5; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+    .dur-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .dur-btn {
+      background: #0f172a;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 10px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      font: inherit;
+    }
+    .dur-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .dur-time { font-size: 1.2rem; font-weight: 800; }
+    .dur-price { font-size: 0.92rem; color: var(--primary); font-weight: 700; margin-top: 4px; }
+    .btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-decoration: none;
+      margin-bottom: 8px;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .btn:last-child { margin-bottom: 0; }
+    .btn-primary { background: var(--primary); color: #052e16; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { background: transparent; border-color: var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 9px 12px; font-size: 0.85rem; }
+    .box-info {
+      background: var(--info-soft);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+    .box-error {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font: inherit;
+      margin-bottom: 12px;
+    }
+    .timer-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .timer-box.overtime {
+      border-color: var(--danger);
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse {
+      from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      to { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .timer-digits {
+      font-size: 2.8rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: #34d399;
+    }
+    .timer-box.overtime .timer-digits { color: #f87171; }
+    .timer-meta { color: var(--muted); font-size: 0.84rem; margin-top: 6px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .two-col .btn { margin-bottom: 0; }
+    .receipt {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .receipt strong { color: var(--text); }
+    .note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      margin: 12px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="badge-icon">&#127921;</div>
+      <div>
+        <h1 id="parlourName">Pool Parlour</h1>
+        <small id="tableName">Table 1</small>
+      </div>
+    </div>
+
+    <div id="errorBox" class="box-error hidden"></div>
+
+    <!-- Step 1: Pick Playing Time -->
+    <section id="viewIdle">
+      <div class="row">
+        <span class="pill">Available</span>
+        <strong id="rateLabel" style="color: var(--primary); font-size: 0.9rem;">₹150 / hr</strong>
+      </div>
+      <p class="sub">Choose your playing time to start.</p>
+      <div id="durGrid" class="dur-grid"></div>
+      <button id="continueBtn" type="button" class="btn btn-primary">Continue</button>
+    </section>
+
+    <!-- Step 2: Payment Choice -->
+    <section id="viewPay" class="hidden">
+      <div id="paySummary" class="box-info"></div>
+
+      <div id="upiBlock">
+        <a id="upiLink" class="btn btn-primary" href="#">Pay via UPI App</a>
+        <p class="sub" style="font-size: 0.78rem; text-align: center; margin-bottom: 12px;">
+          After paying in GPay / PhonePe / Paytm, come back here and tap below.
+        </p>
+        <label for="utrInput">12-Digit UPI UTR / Ref No. (Optional)</label>
+        <input id="utrInput" type="text" inputmode="numeric" maxlength="12" placeholder="e.g. 412345678901" />
+        <button id="paidUpiBtn" type="button" class="btn btn-primary">I Have Paid — Start Timer</button>
+      </div>
+
+      <button id="cashBtn" type="button" class="btn btn-ghost">Pay Cash at Counter — Start Timer</button>
+      <button id="backBtn" type="button" class="btn btn-ghost btn-sm">← Change Duration</button>
+    </section>
+
+    <!-- Step 3: Active Countdown -->
+    <section id="viewActive" class="hidden">
+      <div class="row">
+        <span id="statusPill" class="pill active">Playing</span>
+        <span id="endsLabel" style="color: var(--muted); font-size: 0.82rem;"></span>
+      </div>
+
+      <div id="timerBox" class="timer-box">
+        <div id="timerDigits" class="timer-digits">00:00</div>
+        <div id="timerMeta" class="timer-meta">Remaining time</div>
+      </div>
+
+      <div id="receiptBox" class="receipt"></div>
+
+      <button id="stopAlarmBtn" type="button" class="btn btn-danger hidden">Mute Alarm</button>
+
+      <div class="two-col">
+        <button type="button" class="btn btn-ghost btn-sm" data-ext="15">+15 min</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ext="30">+30 min</button>
+      </div>
+      <button id="resetBtn" type="button" class="btn btn-ghost btn-sm">Finish &amp; Clear</button>
+    </section>
+
+    <p class="note">Show this screen to the counter for payment confirmation.</p>
+  </main>
+
+  <script>
+    // ===== EDIT THESE 3 LINES FOR YOUR PARLOUR =====
+    const PARLOUR_NAME = "CueZone Pool Parlour";
+    const HOURLY_RATE = 150;       // Rupees per hour
+    const UPI_ID = "";             // Example: "yourname@okaxis" (blank = cash-only flow)
+    const DURATIONS = [30, 60, 90, 120];
+    // ===============================================
+
+    const params = new URLSearchParams(window.location.search);
+    const rawTable = (params.get("table") || params.get("t") || "Table 1").trim();
+    const TABLE_NAME = rawTable.slice(0, 32) || "Table 1";
+    const STORAGE_KEY = "pool_customer_session_" + TABLE_NAME.toLowerCase().replace(/[^a-z0-9]/g, "_");
+
+    const $ = (id) => document.getElementById(id);
+    let selectedMin = 60;
+    let session = loadSession();
+    let audioCtx = null;
+    let alarmTimer = null;
+    let alarmMuted = false;
+
+    function calcPrice(min) {
+      return Math.round((min / 60) * HOURLY_RATE);
+    }
+
+    function fmtINR(n) {
+      return "₹" + Math.round(n);
+    }
+
+    function fmtClock(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const p = (v) => String(v).padStart(2, "0");
+      return h > 0 ? h + ":" + p(m) + ":" + p(sec) : p(m) + ":" + p(sec);
+    }
+
+    function fmtTime(ms) {
+      return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function buildUpiUrl(amount, note) {
+      return "upi://pay?pa=" + encodeURIComponent(UPI_ID.trim()) +
+        "&pn=" + encodeURIComponent(PARLOUR_NAME.trim().slice(0, 40)) +
+        "&am=" + encodeURIComponent(Number(amount).toFixed(2)) +
+        "&cu=INR" +
+        "&tn=" + encodeURIComponent(note.trim().slice(0, 50));
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveSession() {
+      try {
+        if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+        else localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    function showError(msg) {
+      const el = $("errorBox");
+      el.textContent = msg || "";
+      el.classList.toggle("hidden", !msg);
+    }
+
+    function showView(id) {
+      ["viewIdle", "viewPay", "viewActive"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+    }
+
+    function unlockAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AC) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      } catch (_) {}
+    }
+
+    function playBeep() {
+      if (!audioCtx || alarmMuted) return;
+      try {
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const now = audioCtx.currentTime;
+        [880, 660, 880].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + i * 0.2);
+          gain.gain.setValueAtTime(0.001, now + i * 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.2 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.2 + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.2);
+          osc.stop(now + i * 0.2 + 0.18);
+        });
+      } catch (_) {}
+    }
+
+    function stopAlarm() {
+      if (alarmTimer) {
+        clearInterval(alarmTimer);
+        alarmTimer = null;
+      }
+      $("stopAlarmBtn").classList.add("hidden");
+    }
+
+    function renderDurations() {
+      const grid = $("durGrid");
+      grid.innerHTML = "";
+      DURATIONS.forEach((min) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dur-btn" + (min === selectedMin ? " selected" : "");
+        const tLabel = min >= 60 && min % 60 === 0
+          ? (min / 60) + " Hour" + (min > 60 ? "s" : "")
+          : min + " min";
+        const tDiv = document.createElement("div");
+        tDiv.className = "dur-time";
+        tDiv.textContent = tLabel;
+        const pDiv = document.createElement("div");
+        pDiv.className = "dur-price";
+        pDiv.textContent = fmtINR(calcPrice(min));
+        btn.appendChild(tDiv);
+        btn.appendChild(pDiv);
+        btn.addEventListener("click", () => {
+          selectedMin = min;
+          renderDurations();
+        });
+        grid.appendChild(btn);
+      });
+      const amt = calcPrice(selectedMin);
+      $("continueBtn").textContent = UPI_ID.trim()
+        ? "Continue to Pay " + fmtINR(amt)
+        : "Start " + selectedMin + " min (" + fmtINR(amt) + ")";
+    }
+
+    function renderReceipt() {
+      if (!session) return;
+      const box = $("receiptBox");
+      box.textContent = "";
+      const lines = [
+        ["Table: ", TABLE_NAME],
+        ["Duration: ", session.durationMin + " min (" + fmtINR(session.amount) + ")"],
+        ["Payment: ", session.paymentMode === "upi" ? "UPI" : "Cash at counter"],
+        ["Started: ", fmtTime(session.startedAtMs)]
+      ];
+      if (session.utr) lines.push(["UTR: ", session.utr]);
+      lines.forEach(([k, v], i) => {
+        const label = document.createTextNode(k);
+        const val = document.createElement("strong");
+        val.textContent = v;
+        box.appendChild(label);
+        box.appendChild(val);
+        if (i < lines.length - 1) box.appendChild(document.createElement("br"));
+      });
+    }
+
+    function startSession(paymentMode, utr) {
+      unlockAudio();
+      alarmMuted = false;
+      stopAlarm();
+      const now = Date.now();
+      session = {
+        startedAtMs: now,
+        endAtMs: now + selectedMin * 60000,
+        durationMin: selectedMin,
+        amount: calcPrice(selectedMin),
+        paymentMode,
+        utr: utr || ""
+      };
+      saveSession();
+      showError("");
+      renderActive();
+    }
+
+    function renderActive() {
+      if (!session) {
+        stopAlarm();
+        renderDurations();
+        showView("viewIdle");
+        return;
+      }
+      renderReceipt();
+      showView("viewActive");
+      tick();
+    }
+
+    function tick() {
+      if (!session) return;
+      const rem = session.endAtMs - Date.now();
+      $("endsLabel").textContent = "Ends " + fmtTime(session.endAtMs);
+      if (rem > 0) {
+        $("statusPill").textContent = "Playing";
+        $("statusPill").className = "pill active";
+        $("timerBox").className = "timer-box";
+        $("timerDigits").textContent = fmtClock(rem);
+        $("timerMeta").textContent = "Remaining time";
+        stopAlarm();
+      } else {
+        $("statusPill").textContent = "Time Up";
+        $("statusPill").className = "pill overtime";
+        $("timerBox").className = "timer-box overtime";
+        $("timerDigits").textContent = "+" + fmtClock(Math.abs(rem));
+        $("timerMeta").textContent = "Time completed — please wrap up or add time";
+        if (!alarmMuted && !alarmTimer) {
+          playBeep();
+          alarmTimer = setInterval(playBeep, 2500);
+          $("stopAlarmBtn").classList.remove("hidden");
+        }
+      }
+    }
+
+    $("parlourName").textContent = PARLOUR_NAME;
+    $("tableName").textContent = TABLE_NAME;
+    $("rateLabel").textContent = fmtINR(HOURLY_RATE) + " / hr";
+    document.title = TABLE_NAME + " — " + PARLOUR_NAME;
+
+    $("continueBtn").addEventListener("click", () => {
+      unlockAudio();
+      showError("");
+      const amt = calcPrice(selectedMin);
+      $("paySummary").textContent = TABLE_NAME + " · " + selectedMin + " min · Payable: " + fmtINR(amt);
+      if (UPI_ID.trim()) {
+        $("upiBlock").classList.remove("hidden");
+        $("upiLink").href = buildUpiUrl(amt, TABLE_NAME + " " + selectedMin + "m");
+      } else {
+        $("upiBlock").classList.add("hidden");
+      }
+      showView("viewPay");
+    });
+
+    $("backBtn").addEventListener("click", () => {
+      showError("");
+      showView("viewIdle");
+    });
+
+    $("paidUpiBtn").addEventListener("click", () => {
+      const utr = $("utrInput").value.trim();
+      if (utr && !/^\d{12}$/.test(utr)) {
+        showError("UTR must be exactly 12 digits, or leave it blank.");
+        return;
+      }
+      startSession("upi", utr);
+    });
+
+    $("cashBtn").addEventListener("click", () => startSession("cash", ""));
+
+    $("stopAlarmBtn").addEventListener("click", () => {
+      alarmMuted = true;
+      stopAlarm();
+    });
+
+    document.querySelectorAll("[data-ext]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!session) return;
+        unlockAudio();
+        const addMin = Number(btn.dataset.ext);
+        const base = Math.max(session.endAtMs, Date.now());
+        session.endAtMs = base + addMin * 60000;
+        session.durationMin += addMin;
+        session.amount += calcPrice(addMin);
+        alarmMuted = false;
+        stopAlarm();
+        saveSession();
+        renderActive();
+      });
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      if (!confirm("Clear this session timer and start fresh?")) return;
+      session = null;
+      alarmMuted = false;
+      stopAlarm();
+      saveSession();
+      renderActive();
+    });
+
+    setInterval(tick, 1000);
+    renderActive();
+  </script>
+</body>
+</html>
