@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1120" />
   <title>Owner Counter Desk</title>
   <style>
@@ -19,144 +19,158 @@
       --amber: #f59e0b;
       --amber-soft: rgba(245, 158, 11, 0.14);
       --danger: #ef4444;
-      --danger-soft: rgba(239, 68, 68, 0.16);
+      --danger-soft: rgba(239, 68, 68, 0.18);
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      padding: 18px; line-height: 1.45;
+      padding: 18px 14px 40px;
+      line-height: 1.45;
     }
     .hidden { display: none !important; }
-    .container { max-width: 1040px; margin: 0 auto; }
-    .login-wrap { min-height: 85vh; display: grid; place-items: center; }
-    .login-card {
-      width: 100%; max-width: 390px; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; padding: 26px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
     }
-    h1 { margin: 0; font-size: 1.25rem; }
-    h2 { margin: 22px 0 12px; font-size: 1.02rem; display: flex; align-items: center; gap: 8px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px 18px; margin-bottom: 16px;
+    .login-wrap { max-width: 400px; margin: 8vh auto 0; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); display: inline-block; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
-    input[type="email"], input[type="password"], input[type="text"] {
-      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0f172a; color: var(--text); font: inherit;
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header small { color: var(--muted); font-size: 0.85rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type="email"], input[type="password"], input[type="text"] {
+      background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; font: inherit;
     }
+    input[type="email"], input[type="password"] { width: 100%; padding: 11px 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 14px; border-radius: 10px; border: 1px solid transparent;
-      font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 9px 13px; border-radius: 10px; border: 1px solid transparent;
+      font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer;
       background: var(--surface-2); color: var(--text);
     }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn:hover { filter: brightness(1.08); }
     .btn-primary { background: var(--primary); color: #052e16; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-ghost { background: transparent; border-color: var(--border); }
-    .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
-    .w-full { width: 100%; margin-top: 16px; }
+    .btn-full { width: 100%; padding: 12px; }
     .box-error {
       background: var(--danger-soft); border: 1px solid rgba(239, 68, 68, 0.5);
-      color: #fecaca; border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; margin-bottom: 14px;
+      color: #fecaca; border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; margin-bottom: 14px;
     }
-    .badge {
-      font-size: 0.72rem; font-weight: 800; padding: 2px 9px; border-radius: 999px;
-      background: var(--surface-2); color: var(--muted);
+    .sec-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 0 0 12px; font-size: 1rem;
     }
-    .badge.amber { background: var(--amber-soft); color: #fbbf24; }
-    .badge.green { background: var(--primary-soft); color: #34d399; }
-    .badge.red { background: var(--danger-soft); color: #fca5a5; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+    .item {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
     }
-    .card.pending { border-color: var(--amber); background: #17140d; }
-    .card.active { border-color: rgba(16, 185, 129, 0.55); }
-    .card.overtime { border-color: var(--danger); background: #1c1012; animation: pulse 1s infinite alternate; }
-    @keyframes pulse {
-      from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
-      to { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    .item.pending { border-color: var(--amber); }
+    .item.overtime { border-color: var(--danger); }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pill {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted);
     }
-    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .table-title { font-size: 1.08rem; font-weight: 800; }
-    .meta { font-size: 0.84rem; color: var(--muted); margin: 4px 0; }
+    .pill.pending { background: var(--amber-soft); color: #fbbf24; }
+    .pill.active { background: var(--primary-soft); color: #34d399; }
+    .pill.overtime { background: var(--danger-soft); color: #fca5a5; }
+    .meta { color: var(--muted); font-size: 0.82rem; }
     .meta strong { color: var(--text); }
-    .price-warn { color: #fca5a5; font-size: 0.78rem; margin-top: 6px; font-weight: 700; }
-    .timer-big {
-      font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums;
-      color: #34d399; margin: 8px 0 2px;
-    }
-    .card.overtime .timer-big { color: #f87171; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .btn-row .btn { flex: 1; }
-    .deny-box {
-      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
-    }
-    .empty {
-      background: var(--surface); border: 1px dashed var(--border); border-radius: 12px;
-      padding: 18px; color: var(--muted); font-size: 0.88rem; text-align: center;
-    }
-    .hist-list { display: flex; flex-direction: column; gap: 8px; }
-    .hist-row {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 14px; font-size: 0.85rem;
-    }
+    .digits { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #34d399; }
+    .item.overtime .digits { color: #f87171; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .empty { color: var(--muted); font-size: 0.88rem; margin: 0; }
+    .warn { color: #fbbf24; font-size: 0.78rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="wrap">
     <div id="errorBox" class="box-error hidden"></div>
 
-    <!-- Owner Sign-In -->
-    <section id="loginView" class="login-wrap">
-      <form id="loginForm" class="login-card">
-        <h1>&#127921; Owner Counter Desk</h1>
-        <p class="muted" style="margin: 6px 0 0;">Sign in to accept or deny customer table requests.</p>
-        <label for="emailInput">Owner Email</label>
-        <input id="emailInput" type="email" autocomplete="username" required />
-        <label for="passwordInput">Password</label>
-        <input id="passwordInput" type="password" autocomplete="current-password" required />
-        <button id="loginBtn" type="submit" class="btn btn-primary w-full">Sign In</button>
+    <!-- Sign-In View -->
+    <section id="viewLogin" class="card login-wrap">
+      <h1 style="margin: 0 0 6px;">Owner Counter Desk</h1>
+      <p id="loginParlour" class="meta" style="margin: 0 0 18px;">Sign in with your Firebase owner account.</p>
+      <form id="loginForm">
+        <label for="emailInput">Email</label>
+        <input id="emailInput" type="email" required placeholder="you@example.com" />
+        <label for="passInput">Password</label>
+        <input id="passInput" type="password" required placeholder="Password" />
+        <button id="loginBtn" type="submit" class="btn btn-primary btn-full">Sign In</button>
       </form>
     </section>
 
-    <!-- Live Owner Dashboard -->
-    <section id="dashView" class="hidden">
-      <header class="topbar">
-        <div class="brand">
-          <span class="dot"></span>
-          <div>
-            <h1 id="parlourTitle">Owner Counter Desk</h1>
-            <div class="muted" id="signedInEmail"></div>
-          </div>
+    <!-- Dashboard View -->
+    <section id="viewDash" class="hidden">
+      <header>
+        <div>
+          <h1 id="dashParlour">CueZone Pool Parlour</h1>
+          <small id="ownerEmail"></small>
         </div>
-        <div class="actions">
-          <button id="soundBtn" type="button" class="btn btn-ghost btn-sm">Sound: ON</button>
-          <button id="muteAlarmBtn" type="button" class="btn btn-danger btn-sm hidden">Mute Alarm</button>
-          <button id="signOutBtn" type="button" class="btn btn-ghost btn-sm">Sign Out</button>
+        <div class="toolbar">
+          <select id="alarmSelect" title="Alarm sound">
+            <option value="chime">Digital Chime</option>
+            <option value="beep">Classic Beep</option>
+            <option value="siren">Urgent Siren</option>
+            <option value="bell">Pool Hall Bell</option>
+          </select>
+          <button id="testSoundBtn" type="button" class="btn btn-ghost">Test</button>
+          <button id="soundToggleBtn" type="button" class="btn btn-ghost">Sound: ON</button>
+          <button id="logoutBtn" type="button" class="btn btn-ghost">Sign Out</button>
         </div>
       </header>
 
-      <h2>Pending Requests <span id="pendingCount" class="badge amber">0</span></h2>
-      <div id="pendingGrid" class="grid"></div>
-      <div id="pendingEmpty" class="empty">No pending requests right now. New QR requests will appear here live.</div>
+      <div class="card">
+        <h2 class="sec-title"><span>Pending Requests (<span id="pendingCount">0</span>)</span></h2>
+        <div id="pendingGrid" class="grid"></div>
+        <p id="pendingEmpty" class="empty">No pending requests.</p>
+      </div>
 
-      <h2>Active Tables <span id="activeCount" class="badge green">0</span></h2>
-      <div id="activeGrid" class="grid"></div>
-      <div id="activeEmpty" class="empty">No active playing tables right now.</div>
+      <div class="card">
+        <h2 class="sec-title"><span>Active Tables (<span id="activeCount">0</span>)</span></h2>
+        <div id="activeGrid" class="grid"></div>
+        <p id="activeEmpty" class="empty">No active tables right now.</p>
+      </div>
 
-      <h2>Recent History <span id="histCount" class="badge">0</span></h2>
-      <div id="histList" class="hist-list"></div>
-      <div id="histEmpty" class="empty">No denied or finished sessions yet.</div>
+      <div class="card">
+        <h2 class="sec-title">
+          <span>Recent History (<span id="historyCount">0</span>)</span>
+          <button id="clearHistoryBtn" type="button" class="btn btn-ghost" style="padding: 5px 10px; font-size: 0.78rem;">Clear History</button>
+        </h2>
+        <div style="overflow-x: auto;">
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>Table</th>
+                <th>Player / Device</th>
+                <th>Slot</th>
+                <th>Amount</th>
+                <th>Payment</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+        <p id="historyEmpty" class="empty">No completed or denied requests yet.</p>
+      </div>
     </section>
   </div>
 
@@ -166,26 +180,41 @@
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, doc, query, orderBy, limit, onSnapshot, updateDoc, deleteDoc
+      getFirestore, collection, doc, query, orderBy, onSnapshot, updateDoc, deleteDoc
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-    // ===== 1) EDIT YOUR PARLOUR SETTINGS =====
+    // ===== 1) MATCH YOUR PARLOUR SETTINGS =====
     const PARLOUR_NAME = "CueZone Pool Parlour";
-    const HOURLY_RATE = 150;       // Used to cross-check expected price & +15/+30 extensions
+    const HOURLY_RATE = 150;       // Must match table.html
 
-    // ===== 2) PASTE YOUR SAME FIREBASE CONFIG OBJECT =====
-     const firebaseConfig = { 
-      apiKey: "AIzaSyDk9FXGG_07AQvsh0kRtMWv2bkP6hs1pfk",
-      authDomain: "pool-timer-a908a.firebaseapp.com",
-      projectId: "pool-timer-a908a",
-      storageBucket: "pool-timer-a908a.firebasestorage.app",
-      messagingSenderId: "134263841454",
-      appId: "1:134263841454:web:aef200e965d9c18b01033f",
-      measurementId: "G-3K7PZP125K" };
-    // =====================================================
+    // ===== 2) PASTE YOUR FIREBASE CONFIG OBJECT =====
+    const firebaseConfig = {
+      apiKey: "PASTE_API_KEY",
+      authDomain: "PASTE_AUTH_DOMAIN",
+      projectId: "PASTE_PROJECT_ID",
+      storageBucket: "PASTE_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_MESSAGING_SENDER_ID",
+      appId: "PASTE_APP_ID"
+    };
+    // ================================================
 
     const $ = (id) => document.getElementById(id);
-    $("parlourTitle").textContent = PARLOUR_NAME + " — Counter";
+    const ALARM_KEY = "owner_alarm_style";
+    $("dashParlour").textContent = PARLOUR_NAME;
+    $("loginParlour").textContent = PARLOUR_NAME + " — Sign in with your Firebase owner account.";
+
+    let soundOn = true;
+    let audioCtx = null;
+    let unsub = null;
+    let allDocs = [];
+    let knownPendingIds = new Set();
+    let knownOvertimeIds = new Set();
+    let firstSnapshot = true;
+
+    $("alarmSelect").value = localStorage.getItem(ALARM_KEY) || "chime";
+    $("alarmSelect").addEventListener("change", () => {
+      try { localStorage.setItem(ALARM_KEY, $("alarmSelect").value); } catch (_) {}
+    });
 
     const isConfigured = !Object.values(firebaseConfig).some((v) => String(v).startsWith("PASTE_"));
     if (!isConfigured) {
@@ -196,16 +225,6 @@
     const auth = isConfigured ? getAuth(app) : null;
     const db = isConfigured ? getFirestore(app) : null;
 
-    let allDocs = [];
-    let unsub = null;
-    let firstSnapshot = true;
-    let knownPendingIds = new Set();
-    let soundOn = true;
-    let audioCtx = null;
-    let openDenyId = null;
-    let mutedOvertimeIds = new Set();
-    let alarmTimer = null;
-
     function showError(msg) {
       const el = $("errorBox");
       el.textContent = msg || "";
@@ -214,9 +233,6 @@
 
     function calcPrice(min) { return Math.round((min / 60) * HOURLY_RATE); }
     function fmtINR(n) { return "₹" + Math.round(n); }
-    function fmtTime(ms) {
-      return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-    }
     function fmtClock(ms) {
       const s = Math.max(0, Math.floor(ms / 1000));
       const h = Math.floor(s / 3600);
@@ -234,328 +250,244 @@
       } catch (_) {}
     }
 
-    function playChime(freqs = [660, 880]) {
-      if (!soundOn || !audioCtx) return;
+    function playTone(freq, type, startOffset, duration, volume = 0.25) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(volume, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
+    }
+
+    function playSelectedAlarm(force = false) {
+      if (!soundOn && !force) return;
+      unlockAudio();
+      if (!audioCtx) return;
       try {
-        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-        const now = audioCtx.currentTime;
-        freqs.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + i * 0.18);
-          gain.gain.setValueAtTime(0.001, now + i * 0.18);
-          gain.gain.exponentialRampToValueAtTime(0.24, now + i * 0.18 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.15);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + i * 0.18);
-          osc.stop(now + i * 0.18 + 0.17);
-        });
+        const style = $("alarmSelect").value || "chime";
+        if (style === "beep") {
+          [880, 660, 880].forEach((f, i) => playTone(f, "triangle", i * 0.2, 0.16, 0.28));
+        } else if (style === "chime") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, "sine", i * 0.16, 0.38, 0.24));
+        } else if (style === "siren") {
+          [920, 620, 920, 620].forEach((f, i) => playTone(f, "sawtooth", i * 0.22, 0.18, 0.16));
+        } else if (style === "bell") {
+          playTone(1174.66, "sine", 0, 0.5, 0.28);
+          playTone(1760, "sine", 0, 0.35, 0.14);
+          playTone(1174.66, "sine", 0.32, 0.55, 0.28);
+          playTone(1760, "sine", 0.32, 0.4, 0.14);
+        }
       } catch (_) {}
     }
 
-    function metaLine(label, value) {
-      const div = document.createElement("div");
-      div.className = "meta";
-      div.appendChild(document.createTextNode(label));
-      const strong = document.createElement("strong");
-      strong.textContent = value;
-      div.appendChild(strong);
-      return div;
+    function formatPlayer(d) {
+      const parts = [];
+      if (d.customerName) parts.push(d.customerName);
+      if (d.deviceInfo) parts.push(d.deviceInfo);
+      return parts.length ? parts.join(" · ") : "Guest";
     }
 
-    function renderAll() {
-      const pending = allDocs.filter((d) => d.status === "pending");
-      const active = allDocs.filter((d) => d.status === "approved");
-      const history = allDocs.filter((d) => d.status === "denied" || d.status === "ended").slice(0, 10);
-
-      $("pendingCount").textContent = String(pending.length);
-      $("activeCount").textContent = String(active.length);
-      $("histCount").textContent = String(history.length);
-
-      // Pending
-      const pGrid = $("pendingGrid");
-      pGrid.innerHTML = "";
-      $("pendingEmpty").classList.toggle("hidden", pending.length > 0);
-      pending.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "card pending";
-
-        const head = document.createElement("div");
-        head.className = "card-head";
-        const title = document.createElement("div");
-        title.className = "table-title";
-        title.textContent = item.tableName || "Table";
-        const badge = document.createElement("span");
-        badge.className = "badge amber";
-        badge.textContent = "Pending";
-        head.appendChild(title);
-        head.appendChild(badge);
-        card.appendChild(head);
-
-        const expected = calcPrice(item.durationMin);
-        card.appendChild(metaLine("Duration: ", item.durationMin + " min"));
-        card.appendChild(metaLine("Amount: ", fmtINR(item.amount) + (item.amount !== expected ? " (expected " + fmtINR(expected) + ")" : "")));
-        card.appendChild(metaLine("Payment: ", item.paymentMode === "upi" ? "UPI" : "Cash at counter"));
-        if (item.utr) card.appendChild(metaLine("UTR: ", item.utr));
-        const createdMs = item.createdAt && item.createdAt.toMillis ? item.createdAt.toMillis() : null;
-        if (createdMs) card.appendChild(metaLine("Requested at: ", fmtTime(createdMs)));
-        if (item.amount !== expected) {
-          const warn = document.createElement("div");
-          warn.className = "price-warn";
-          warn.textContent = "Amount mismatch — verify payment before accepting!";
-          card.appendChild(warn);
-        }
-
-        const row = document.createElement("div");
-        row.className = "btn-row";
-        const acceptBtn = document.createElement("button");
-        acceptBtn.type = "button";
-        acceptBtn.className = "btn btn-primary";
-        acceptBtn.textContent = "Accept & Start";
-        acceptBtn.addEventListener("click", async () => {
-          acceptBtn.disabled = true;
-          try {
-            const now = Date.now();
-            await updateDoc(doc(db, "table_requests", item.id), {
-              status: "approved",
-              approvedAtMs: now,
-              endAtMs: now + item.durationMin * 60000
-            });
-            openDenyId = null;
-            mutedOvertimeIds.delete(item.id);
-          } catch (err) {
-            showError("Could not accept: " + err.message);
-            acceptBtn.disabled = false;
-          }
+    async function acceptReq(id, durationMin) {
+      showError("");
+      const now = Date.now();
+      try {
+        await updateDoc(doc(db, "table_requests", id), {
+          status: "approved",
+          approvedAtMs: now,
+          endAtMs: now + durationMin * 60 * 1000
         });
-
-        const denyBtn = document.createElement("button");
-        denyBtn.type = "button";
-        denyBtn.className = "btn btn-danger";
-        denyBtn.textContent = "Deny";
-        denyBtn.addEventListener("click", () => {
-          openDenyId = openDenyId === item.id ? null : item.id;
-          renderAll();
-        });
-        row.appendChild(acceptBtn);
-        row.appendChild(denyBtn);
-        card.appendChild(row);
-
-        if (openDenyId === item.id) {
-          const dBox = document.createElement("div");
-          dBox.className = "deny-box";
-          const input = document.createElement("input");
-          input.type = "text";
-          input.placeholder = "Reason (e.g. Payment not received)";
-          input.maxLength = 120;
-          dBox.appendChild(input);
-
-          const cRow = document.createElement("div");
-          cRow.className = "btn-row";
-          const confirmBtn = document.createElement("button");
-          confirmBtn.type = "button";
-          confirmBtn.className = "btn btn-danger btn-sm";
-          confirmBtn.textContent = "Confirm Deny";
-          confirmBtn.addEventListener("click", async () => {
-            confirmBtn.disabled = true;
-            try {
-              await updateDoc(doc(db, "table_requests", item.id), {
-                status: "denied",
-                denyReason: input.value.trim() || "Denied by counter"
-              });
-              openDenyId = null;
-            } catch (err) {
-              showError("Could not deny: " + err.message);
-              confirmBtn.disabled = false;
-            }
-          });
-          const cancelBtn = document.createElement("button");
-          cancelBtn.type = "button";
-          cancelBtn.className = "btn btn-ghost btn-sm";
-          cancelBtn.textContent = "Cancel";
-          cancelBtn.addEventListener("click", () => { openDenyId = null; renderAll(); });
-          cRow.appendChild(confirmBtn);
-          cRow.appendChild(cancelBtn);
-          dBox.appendChild(cRow);
-          card.appendChild(dBox);
-        }
-
-        pGrid.appendChild(card);
-      });
-
-      // Active
-      const aGrid = $("activeGrid");
-      aGrid.innerHTML = "";
-      $("activeEmpty").classList.toggle("hidden", active.length > 0);
-      active.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "card active";
-        card.dataset.activeCard = item.id;
-
-        const head = document.createElement("div");
-        head.className = "card-head";
-        const title = document.createElement("div");
-        title.className = "table-title";
-        title.textContent = item.tableName || "Table";
-        const badge = document.createElement("span");
-        badge.className = "badge green";
-        badge.dataset.activeBadge = item.id;
-        badge.textContent = "Playing";
-        head.appendChild(title);
-        head.appendChild(badge);
-        card.appendChild(head);
-
-        const timerEl = document.createElement("div");
-        timerEl.className = "timer-big";
-        timerEl.dataset.activeTimer = item.id;
-        timerEl.textContent = "--:--";
-        card.appendChild(timerEl);
-
-        card.appendChild(metaLine("Ends at: ", item.endAtMs ? fmtTime(item.endAtMs) : "--"));
-        card.appendChild(metaLine("Slot: ", item.durationMin + " min · " + fmtINR(item.amount) + " (" + (item.paymentMode === "upi" ? "UPI" : "Cash") + ")"));
-        if (item.utr) card.appendChild(metaLine("UTR: ", item.utr));
-
-        const row = document.createElement("div");
-        row.className = "btn-row";
-        [15, 30].forEach((addMin) => {
-          const extBtn = document.createElement("button");
-          extBtn.type = "button";
-          extBtn.className = "btn btn-ghost btn-sm";
-          extBtn.textContent = "+" + addMin + "m";
-          extBtn.addEventListener("click", async () => {
-            extBtn.disabled = true;
-            try {
-              const base = Math.max(item.endAtMs || Date.now(), Date.now());
-              await updateDoc(doc(db, "table_requests", item.id), {
-                endAtMs: base + addMin * 60000,
-                durationMin: item.durationMin + addMin,
-                amount: item.amount + calcPrice(addMin)
-              });
-              mutedOvertimeIds.delete(item.id);
-            } catch (err) {
-              showError("Could not extend: " + err.message);
-            } finally {
-              extBtn.disabled = false;
-            }
-          });
-          row.appendChild(extBtn);
-        });
-
-        const endBtn = document.createElement("button");
-        endBtn.type = "button";
-        endBtn.className = "btn btn-danger btn-sm";
-        endBtn.textContent = "End";
-        endBtn.addEventListener("click", async () => {
-          endBtn.disabled = true;
-          try {
-            await updateDoc(doc(db, "table_requests", item.id), {
-              status: "ended",
-              endAtMs: Date.now()
-            });
-            mutedOvertimeIds.delete(item.id);
-          } catch (err) {
-            showError("Could not end session: " + err.message);
-            endBtn.disabled = false;
-          }
-        });
-        row.appendChild(endBtn);
-        card.appendChild(row);
-        aGrid.appendChild(card);
-      });
-
-      // History
-      const hList = $("histList");
-      hList.innerHTML = "";
-      $("histEmpty").classList.toggle("hidden", history.length > 0);
-      history.forEach((item) => {
-        const row = document.createElement("div");
-        row.className = "hist-row";
-        const info = document.createElement("div");
-        const b = document.createElement("strong");
-        b.textContent = item.tableName + " · " + item.durationMin + " min · " + fmtINR(item.amount);
-        info.appendChild(b);
-        const tag = item.status === "denied"
-          ? " — Denied" + (item.denyReason ? " (" + item.denyReason + ")" : "")
-          : " — Finished";
-        info.appendChild(document.createTextNode(tag));
-        row.appendChild(info);
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn btn-ghost btn-sm";
-        delBtn.textContent = "Delete";
-        delBtn.addEventListener("click", async () => {
-          delBtn.disabled = true;
-          try {
-            await deleteDoc(doc(db, "table_requests", item.id));
-          } catch (err) {
-            showError("Could not delete: " + err.message);
-            delBtn.disabled = false;
-          }
-        });
-        row.appendChild(delBtn);
-        hList.appendChild(row);
-      });
-
-      tickTimers();
-    }
-
-    function tickTimers() {
-      const active = allDocs.filter((d) => d.status === "approved");
-      let anyUnmutedOvertime = false;
-      active.forEach((item) => {
-        const rem = (item.endAtMs || 0) - Date.now();
-        const card = document.querySelector('[data-active-card="' + item.id + '"]');
-        const badge = document.querySelector('[data-active-badge="' + item.id + '"]');
-        const tEl = document.querySelector('[data-active-timer="' + item.id + '"]');
-        if (!card || !badge || !tEl) return;
-        if (rem > 0) {
-          card.className = "card active";
-          badge.className = "badge green";
-          badge.textContent = "Playing";
-          tEl.textContent = fmtClock(rem);
-        } else {
-          card.className = "card overtime";
-          badge.className = "badge red";
-          badge.textContent = "Time Up";
-          tEl.textContent = "+" + fmtClock(Math.abs(rem));
-          if (!mutedOvertimeIds.has(item.id)) anyUnmutedOvertime = true;
-        }
-      });
-
-      $("muteAlarmBtn").classList.toggle("hidden", !anyUnmutedOvertime);
-      if (anyUnmutedOvertime && !alarmTimer) {
-        playChime([880, 660, 880]);
-        alarmTimer = setInterval(() => playChime([880, 660, 880]), 3000);
-      } else if (!anyUnmutedOvertime && alarmTimer) {
-        clearInterval(alarmTimer);
-        alarmTimer = null;
+      } catch (err) {
+        showError("Accept failed: " + err.message);
       }
     }
 
-    function startListener() {
+    async function denyReq(id) {
+      const reason = prompt("Optional reason for denying:", "Table unavailable");
+      if (reason === null) return;
+      showError("");
+      try {
+        await updateDoc(doc(db, "table_requests", id), {
+          status: "denied",
+          denyReason: reason.trim().slice(0, 120)
+        });
+      } catch (err) {
+        showError("Deny failed: " + err.message);
+      }
+    }
+
+    async function extendReq(item, extraMin) {
+      showError("");
+      const baseEnd = Math.max(Date.now(), item.endAtMs || Date.now());
+      const newDuration = (item.durationMin || 0) + extraMin;
+      try {
+        await updateDoc(doc(db, "table_requests", item.id), {
+          durationMin: newDuration,
+          amount: calcPrice(newDuration),
+          endAtMs: baseEnd + extraMin * 60 * 1000
+        });
+      } catch (err) {
+        showError("Extend failed: " + err.message);
+      }
+    }
+
+    async function endReq(id) {
+      if (!confirm("End this table session now? The customer's alarm will sound.")) return;
+      showError("");
+      try {
+        await updateDoc(doc(db, "table_requests", id), { status: "ended" });
+        playSelectedAlarm();
+      } catch (err) {
+        showError("End failed: " + err.message);
+      }
+    }
+
+    function render() {
+      const pending = allDocs.filter((d) => d.status === "pending");
+      const active = allDocs.filter((d) => d.status === "approved");
+      const history = allDocs.filter((d) => d.status === "ended" || d.status === "denied");
+
+      $("pendingCount").textContent = pending.length;
+      $("activeCount").textContent = active.length;
+      $("historyCount").textContent = history.length;
+
+      $("pendingEmpty").classList.toggle("hidden", pending.length > 0);
+      $("activeEmpty").classList.toggle("hidden", active.length > 0);
+      $("historyEmpty").classList.toggle("hidden", history.length > 0);
+      $("historyTable").classList.toggle("hidden", history.length === 0);
+
+      const pGrid = $("pendingGrid");
+      pGrid.innerHTML = "";
+      pending.forEach((d) => {
+        const card = document.createElement("div");
+        card.className = "item pending";
+        const expected = calcPrice(d.durationMin);
+        const mismatch = d.amount !== expected ? `<div class="warn">Amount mismatch (expected ${fmtINR(expected)})</div>` : "";
+        card.innerHTML = `
+          <div class="item-top"><strong>${d.tableName}</strong><span class="pill pending">Pending</span></div>
+          <div class="meta">Player: <strong>${formatPlayer(d)}</strong></div>
+          <div class="meta">Slot: <strong>${d.durationMin} min (${fmtINR(d.amount)})</strong></div>
+          <div class="meta">Payment: <strong>${d.paymentMode === "upi" ? "UPI" : "Cash"}</strong>${d.utr ? " · UTR " + d.utr : ""}</div>
+          ${mismatch}
+        `;
+        const act = document.createElement("div");
+        act.className = "actions";
+        const okBtn = document.createElement("button");
+        okBtn.className = "btn btn-primary";
+        okBtn.textContent = "Accept & Start";
+        okBtn.onclick = () => acceptReq(d.id, d.durationMin);
+        const noBtn = document.createElement("button");
+        noBtn.className = "btn btn-danger";
+        noBtn.textContent = "Deny";
+        noBtn.onclick = () => denyReq(d.id);
+        act.appendChild(okBtn);
+        act.appendChild(noBtn);
+        card.appendChild(act);
+        pGrid.appendChild(card);
+      });
+
+      const aGrid = $("activeGrid");
+      aGrid.innerHTML = "";
+      const now = Date.now();
+      active.forEach((d) => {
+        const rem = (d.endAtMs || now) - now;
+        const isOver = rem <= 0;
+        if (isOver && !knownOvertimeIds.has(d.id)) {
+          knownOvertimeIds.add(d.id);
+          playSelectedAlarm();
+        }
+        const card = document.createElement("div");
+        card.className = "item" + (isOver ? " overtime" : "");
+        card.innerHTML = `
+          <div class="item-top"><strong>${d.tableName}</strong><span class="pill ${isOver ? "overtime" : "active"}">${isOver ? "Time Up" : "Playing"}</span></div>
+          <div class="digits">${isOver ? "+" + fmtClock(Math.abs(rem)) : fmtClock(rem)}</div>
+          <div class="meta">Player: <strong>${formatPlayer(d)}</strong></div>
+          <div class="meta">${d.durationMin} min · <strong>${fmtINR(d.amount)}</strong> (${d.paymentMode === "upi" ? "UPI" : "Cash"})</div>
+        `;
+        const act = document.createElement("div");
+        act.className = "actions";
+        const b15 = document.createElement("button");
+        b15.className = "btn btn-ghost";
+        b15.textContent = "+15m";
+        b15.onclick = () => extendReq(d, 15);
+        const b30 = document.createElement("button");
+        b30.className = "btn btn-ghost";
+        b30.textContent = "+30m";
+        b30.onclick = () => extendReq(d, 30);
+        const endBtn = document.createElement("button");
+        endBtn.className = "btn btn-danger";
+        endBtn.textContent = "End";
+        endBtn.onclick = () => endReq(d.id);
+        act.appendChild(b15);
+        act.appendChild(b30);
+        act.appendChild(endBtn);
+        card.appendChild(act);
+        aGrid.appendChild(card);
+      });
+
+      const hBody = $("historyBody");
+      hBody.innerHTML = "";
+      history.slice(0, 25).forEach((d) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${d.tableName}</strong></td>
+          <td>${formatPlayer(d)}</td>
+          <td>${d.durationMin} min</td>
+          <td>${fmtINR(d.amount)}</td>
+          <td>${d.paymentMode === "upi" ? "UPI" : "Cash"}</td>
+          <td><span class="pill ${d.status === "denied" ? "overtime" : ""}">${d.status}</span></td>
+        `;
+        hBody.appendChild(tr);
+      });
+    }
+
+    function startListening() {
       if (unsub) unsub();
       firstSnapshot = true;
-      const q = query(collection(db, "table_requests"), orderBy("createdAt", "desc"), limit(50));
+      const q = query(collection(db, "table_requests"), orderBy("createdAt", "desc"));
       unsub = onSnapshot(q, (snap) => {
-        allDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        showError("");
+        allDocs = snap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
         const currentPending = new Set(allDocs.filter((d) => d.status === "pending").map((d) => d.id));
         if (!firstSnapshot) {
-          let hasNew = false;
-          currentPending.forEach((id) => { if (!knownPendingIds.has(id)) hasNew = true; });
-          if (hasNew) playChime([660, 880, 1046]);
+          for (const id of currentPending) {
+            if (!knownPendingIds.has(id)) {
+              playSelectedAlarm();
+              break;
+            }
+          }
         }
         knownPendingIds = currentPending;
         firstSnapshot = false;
-        showError("");
-        renderAll();
+        render();
       }, (err) => {
         console.error(err);
-        showError("Access denied or Firestore error: " + err.message + " (Make sure your Owner UID matches Firestore Rules.)");
+        showError("Database error: " + err.message);
       });
     }
+
+    $("testSoundBtn").addEventListener("click", () => playSelectedAlarm(true));
+    $("soundToggleBtn").addEventListener("click", () => {
+      soundOn = !soundOn;
+      $("soundToggleBtn").textContent = soundOn ? "Sound: ON" : "Sound: OFF";
+      if (soundOn) unlockAudio();
+    });
+
+    $("clearHistoryBtn").addEventListener("click", async () => {
+      const history = allDocs.filter((d) => d.status === "ended" || d.status === "denied");
+      if (!history.length || !confirm(`Delete ${history.length} completed/denied records?`)) return;
+      try {
+        await Promise.all(history.map((d) => deleteDoc(doc(db, "table_requests", d.id))));
+      } catch (err) {
+        showError("Clear failed: " + err.message);
+      }
+    });
 
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -564,7 +496,7 @@
       showError("");
       $("loginBtn").disabled = true;
       try {
-        await signInWithEmailAndPassword(auth, $("emailInput").value.trim(), $("passwordInput").value);
+        await signInWithEmailAndPassword(auth, $("emailInput").value.trim(), $("passInput").value);
       } catch (err) {
         showError("Sign-in failed: " + err.message);
       } finally {
@@ -572,44 +504,29 @@
       }
     });
 
-    $("signOutBtn").addEventListener("click", async () => {
-      if (!auth) return;
+    $("logoutBtn").addEventListener("click", () => {
       if (unsub) { unsub(); unsub = null; }
-      if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
-      await signOut(auth);
-    });
-
-    $("soundBtn").addEventListener("click", () => {
-      unlockAudio();
-      soundOn = !soundOn;
-      $("soundBtn").textContent = "Sound: " + (soundOn ? "ON" : "OFF");
-      if (soundOn) playChime([660, 880]);
-    });
-
-    $("muteAlarmBtn").addEventListener("click", () => {
-      allDocs.filter((d) => d.status === "approved" && (d.endAtMs || 0) <= Date.now())
-        .forEach((d) => mutedOvertimeIds.add(d.id));
-      tickTimers();
+      if (auth) signOut(auth);
     });
 
     if (auth) {
       onAuthStateChanged(auth, (user) => {
         if (user) {
-          $("loginView").classList.add("hidden");
-          $("dashView").classList.remove("hidden");
-          $("signedInEmail").textContent = user.email || user.uid;
-          startListener();
+          $("ownerEmail").textContent = user.email;
+          $("viewLogin").classList.add("hidden");
+          $("viewDash").classList.remove("hidden");
+          startListening();
         } else {
           if (unsub) { unsub(); unsub = null; }
-          if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
-          allDocs = [];
-          $("dashView").classList.add("hidden");
-          $("loginView").classList.remove("hidden");
+          $("viewDash").classList.add("hidden");
+          $("viewLogin").classList.remove("hidden");
         }
       });
     }
 
-    setInterval(tickTimers, 1000);
+    setInterval(() => {
+      if (!$("viewDash").classList.contains("hidden")) render();
+    }, 1000);
   </script>
 </body>
 </html>
