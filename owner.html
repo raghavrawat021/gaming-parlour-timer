@@ -138,6 +138,26 @@
       </header>
 
       <div class="card">
+        <h2 class="sec-title"><span>Parlour &amp; UPI Settings</span></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+          <div>
+            <label for="setParlourName">Parlour Name</label>
+            <input id="setParlourName" type="text" placeholder="CueZone Pool Parlour" />
+          </div>
+          <div>
+            <label for="setHourlyRate">Hourly Rate (₹)</label>
+            <input id="setHourlyRate" type="text" inputmode="numeric" placeholder="150" />
+          </div>
+          <div>
+            <label for="setUpiId">UPI ID (blank = cash only)</label>
+            <input id="setUpiId" type="text" placeholder="yourname@okaxis" />
+          </div>
+        </div>
+        <button id="saveSettingsBtn" type="button" class="btn btn-primary" style="margin-top: 10px;">Save Settings</button>
+        <span id="settingsSavedMsg" class="meta" style="margin-left: 10px;"></span>
+      </div>
+
+      <div class="card">
         <h2 class="sec-title"><span>Pending Requests (<span id="pendingCount">0</span>)</span></h2>
         <div id="pendingGrid" class="grid"></div>
         <p id="pendingEmpty" class="empty">No pending requests.</p>
@@ -180,12 +200,12 @@
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import {
-      getFirestore, collection, doc, query, orderBy, onSnapshot, updateDoc, deleteDoc
+      getFirestore, collection, doc, query, orderBy, onSnapshot, updateDoc, deleteDoc, setDoc
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     // ===== 1) MATCH YOUR PARLOUR SETTINGS =====
-    const PARLOUR_NAME = "CueZone Pool Parlour";
-    const HOURLY_RATE = 150;       // Must match table.html
+    let PARLOUR_NAME = "CueZone Pool Parlour";
+    let HOURLY_RATE = 150;       // Must match table.html
 
     // ===== 2) PASTE YOUR FIREBASE CONFIG OBJECT =====
     const firebaseConfig = {
@@ -471,6 +491,44 @@
         console.error(err);
         showError("Database error: " + err.message);
       });
+      onSnapshot(doc(db, "settings", "parlour"), (sSnap) => {
+  if (sSnap.exists()) {
+    const s = sSnap.data();
+    if (s.parlourName) {
+      PARLOUR_NAME = s.parlourName;
+      $("dashParlour").textContent = PARLOUR_NAME;
+      $("setParlourName").value = PARLOUR_NAME;
+    }
+    if (s.hourlyRate) {
+      HOURLY_RATE = Number(s.hourlyRate);
+      $("setHourlyRate").value = HOURLY_RATE;
+    }
+    $("setUpiId").value = s.upiId || "";
+    render();
+  } else {
+    $("setParlourName").value = PARLOUR_NAME;
+    $("setHourlyRate").value = HOURLY_RATE;
+    $("setUpiId").value = "";
+  }
+});
+
+$("saveSettingsBtn").onclick = async () => {
+  const newName = $("setParlourName").value.trim() || "CueZone Pool Parlour";
+  const newRate = Math.max(1, Number($("setHourlyRate").value) || 150);
+  const newUpi = $("setUpiId").value.trim();
+  try {
+    await setDoc(doc(db, "settings", "parlour"), {
+      parlourName: newName,
+      hourlyRate: newRate,
+      upiId: newUpi
+    });
+    $("settingsSavedMsg").textContent = "Saved! Live on all phones.";
+    setTimeout(() => { $("settingsSavedMsg").textContent = ""; }, 3000);
+  } catch (err) {
+    showError("Could not save settings: " + err.message);
+  }
+};
+
     }
 
     $("testSoundBtn").addEventListener("click", () => playSelectedAlarm(true));
