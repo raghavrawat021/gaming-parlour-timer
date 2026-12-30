@@ -44,14 +44,28 @@
       padding: 22px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
     }
-    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    .brand-left { display: flex; align-items: center; gap: 12px; }
     .badge-icon {
       width: 42px; height: 42px; border-radius: 12px;
       background: var(--primary-soft); border: 1px solid rgba(16, 185, 129, 0.4);
       display: grid; place-items: center; font-size: 1.35rem;
     }
-    .brand h1 { margin: 0; font-size: 1.15rem; }
-    .brand small { color: var(--muted); font-size: 0.85rem; display: block; }
+    .brand h1 { margin: 0; font-size: 1.12rem; }
+    .brand small { color: var(--muted); font-size: 0.84rem; display: block; }
+    .sound-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; margin-bottom: 14px; font-size: 0.8rem; color: var(--muted);
+    }
+    .sound-bar select {
+      flex: 1; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font: inherit;
+    }
+    .sound-bar button {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 9px; font: inherit; font-weight: 600; cursor: pointer;
+    }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .pill {
       font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
@@ -134,11 +148,24 @@
 <body>
   <main class="card">
     <div class="brand">
-      <div class="badge-icon">&#127921;</div>
-      <div>
-        <h1 id="parlourName">Pool Parlour</h1>
-        <small id="tableName">Table 1</small>
+      <div class="brand-left">
+        <div class="badge-icon">&#127921;</div>
+        <div>
+          <h1 id="parlourName">Pool Parlour</h1>
+          <small id="tableName">Table 1</small>
+        </div>
       </div>
+    </div>
+
+    <div class="sound-bar">
+      <span>Alarm:</span>
+      <select id="alarmSelect">
+        <option value="beep">Classic Beep</option>
+        <option value="chime">Digital Chime</option>
+        <option value="siren">Urgent Siren</option>
+        <option value="bell">Pool Hall Bell</option>
+      </select>
+      <button id="testSoundBtn" type="button">Test</button>
     </div>
 
     <div id="errorBox" class="box-error hidden"></div>
@@ -154,9 +181,12 @@
       <button id="continueBtn" type="button" class="btn btn-primary">Continue</button>
     </section>
 
-    <!-- Step 2: Payment & Send Request -->
+    <!-- Step 2: Name, Payment & Send Request -->
     <section id="viewPay" class="hidden">
       <div id="paySummary" class="box-info"></div>
+
+      <label for="customerNameInput">Your Name (Optional — for counter billing)</label>
+      <input id="customerNameInput" type="text" maxlength="40" placeholder="e.g. Rahul" />
 
       <div id="upiBlock">
         <a id="upiLink" class="btn btn-primary" href="#">Pay via UPI App</a>
@@ -225,6 +255,7 @@
         <p class="sub" style="margin-bottom: 0;">Thanks for playing! You can request a new slot anytime.</p>
       </div>
       <div id="endedReceipt" class="receipt"></div>
+      <button id="stopEndedAlarmBtn" type="button" class="btn btn-danger hidden">Mute Alarm</button>
       <button id="bookAgainBtn" type="button" class="btn btn-primary">Book Another Slot</button>
     </section>
 
@@ -244,21 +275,22 @@
     const DURATIONS = [30, 60, 90, 120];
 
     // ===== 2) PASTE YOUR FIREBASE CONFIG OBJECT =====
-
-    const firebaseConfig = { 
-      apiKey: "AIzaSyDk9FXGG_07AQvsh0kRtMWv2bkP6hs1pfk",
-      authDomain: "pool-timer-a908a.firebaseapp.com",
-      projectId: "pool-timer-a908a",
-      storageBucket: "pool-timer-a908a.firebasestorage.app",
-      messagingSenderId: "134263841454",
-      appId: "1:134263841454:web:aef200e965d9c18b01033f",
-      measurementId: "G-3K7PZP125K" };
+    const firebaseConfig = {
+      apiKey: "PASTE_API_KEY",
+      authDomain: "PASTE_AUTH_DOMAIN",
+      projectId: "PASTE_PROJECT_ID",
+      storageBucket: "PASTE_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_MESSAGING_SENDER_ID",
+      appId: "PASTE_APP_ID"
+    };
     // ================================================
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(window.location.search);
     const TABLE_NAME = ((params.get("table") || params.get("t") || "Table 1").trim().slice(0, 32)) || "Table 1";
     const REQ_KEY = "pool_req_id_" + TABLE_NAME.toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const ALARM_KEY = "pool_alarm_style";
+    const NAME_KEY = "pool_customer_name";
 
     $("parlourName").textContent = PARLOUR_NAME;
     $("tableName").textContent = TABLE_NAME;
@@ -272,6 +304,26 @@
     let audioCtx = null;
     let alarmTimer = null;
     let alarmMuted = false;
+
+    const savedAlarm = localStorage.getItem(ALARM_KEY) || "chime";
+    $("alarmSelect").value = savedAlarm;
+    $("alarmSelect").addEventListener("change", () => {
+      try { localStorage.setItem(ALARM_KEY, $("alarmSelect").value); } catch (_) {}
+    });
+
+    const savedName = localStorage.getItem(NAME_KEY) || "";
+    if (savedName) $("customerNameInput").value = savedName;
+
+    function detectDevice() {
+      const ua = navigator.userAgent || "";
+      if (/iPhone/i.test(ua)) return "iPhone";
+      if (/iPad/i.test(ua)) return "iPad";
+      if (/Android/i.test(ua)) return "Android Phone";
+      if (/Windows/i.test(ua)) return "Windows PC";
+      if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+      if (/Linux/i.test(ua)) return "Linux";
+      return "Web Device";
+    }
 
     const isConfigured = !Object.values(firebaseConfig).some((v) => String(v).startsWith("PASTE_"));
     if (!isConfigured) {
@@ -316,11 +368,11 @@
     function fillReceipt(boxId, data) {
       const box = $(boxId);
       box.textContent = "";
-      const lines = [
-        ["Table: ", data.tableName || TABLE_NAME],
-        ["Duration: ", data.durationMin + " min (" + fmtINR(data.amount) + ")"],
-        ["Payment: ", data.paymentMode === "upi" ? "UPI" : "Cash at counter"]
-      ];
+      const lines = [["Table: ", data.tableName || TABLE_NAME]];
+      if (data.customerName) lines.push(["Player: ", data.customerName]);
+      if (data.deviceInfo) lines.push(["Device: ", data.deviceInfo]);
+      lines.push(["Duration: ", data.durationMin + " min (" + fmtINR(data.amount) + ")"]);
+      lines.push(["Payment: ", data.paymentMode === "upi" ? "UPI" : "Cash at counter"]);
       if (data.utr) lines.push(["UTR: ", data.utr]);
       if (data.approvedAtMs) lines.push(["Started: ", fmtTime(data.approvedAtMs)]);
       lines.forEach(([k, v], i) => {
@@ -340,30 +392,53 @@
       } catch (_) {}
     }
 
-    function playBeep(freqs = [880, 660, 880]) {
+    function playTone(freq, type, startOffset, duration, volume = 0.25) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(volume, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
+    }
+
+    function playSelectedAlarm() {
+      unlockAudio();
       if (!audioCtx) return;
       try {
-        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-        const now = audioCtx.currentTime;
-        freqs.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + i * 0.2);
-          gain.gain.setValueAtTime(0.001, now + i * 0.2);
-          gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.2 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.2 + 0.16);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + i * 0.2);
-          osc.stop(now + i * 0.2 + 0.18);
-        });
+        const style = $("alarmSelect").value || "chime";
+        if (style === "beep") {
+          [880, 660, 880].forEach((f, i) => playTone(f, "triangle", i * 0.2, 0.16, 0.28));
+        } else if (style === "chime") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, "sine", i * 0.16, 0.38, 0.24));
+        } else if (style === "siren") {
+          [920, 620, 920, 620].forEach((f, i) => playTone(f, "sawtooth", i * 0.22, 0.18, 0.16));
+        } else if (style === "bell") {
+          playTone(1174.66, "sine", 0, 0.5, 0.28);
+          playTone(1760, "sine", 0, 0.35, 0.14);
+          playTone(1174.66, "sine", 0.32, 0.55, 0.28);
+          playTone(1760, "sine", 0.32, 0.4, 0.14);
+        }
       } catch (_) {}
+    }
+
+    function startAlarmLoop(buttonId) {
+      if (alarmMuted || alarmTimer) return;
+      playSelectedAlarm();
+      alarmTimer = setInterval(playSelectedAlarm, 2500);
+      $(buttonId).classList.remove("hidden");
     }
 
     function stopAlarm() {
       if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
       $("stopAlarmBtn").classList.add("hidden");
+      $("stopEndedAlarmBtn").classList.add("hidden");
     }
 
     function renderDurations() {
@@ -425,14 +500,19 @@
         } else if (data.status === "approved") {
           if (prev === "pending") {
             alarmMuted = false;
-            playBeep([523, 659, 784]);
+            playTone(523.25, "sine", 0, 0.16, 0.22);
+            playTone(659.25, "sine", 0.15, 0.16, 0.22);
+            playTone(783.99, "sine", 0.3, 0.28, 0.25);
           }
           fillReceipt("activeReceipt", data);
           showView("viewActive");
           tick();
         } else if (data.status === "denied") {
           stopAlarm();
-          if (prev === "pending") playBeep([320, 240]);
+          if (prev === "pending") {
+            playTone(320, "triangle", 0, 0.18, 0.22);
+            playTone(240, "triangle", 0.2, 0.24, 0.22);
+          }
           $("denyReasonText").textContent = data.denyReason || "Please check with the counter staff.";
           fillReceipt("deniedReceipt", data);
           showView("viewDenied");
@@ -440,6 +520,10 @@
           stopAlarm();
           fillReceipt("endedReceipt", data);
           showView("viewEnded");
+          if (prev === "approved") {
+            alarmMuted = false;
+            startAlarmLoop("stopEndedAlarmBtn");
+          }
         }
       }, (err) => {
         console.error(err);
@@ -454,6 +538,8 @@
       }
       unlockAudio();
       showError("");
+      const customerName = $("customerNameInput").value.trim().slice(0, 40);
+      try { localStorage.setItem(NAME_KEY, customerName); } catch (_) {}
       $("paidUpiBtn").disabled = true;
       $("cashBtn").disabled = true;
       try {
@@ -463,6 +549,8 @@
           amount: calcPrice(selectedMin),
           paymentMode,
           utr: utr || "",
+          customerName,
+          deviceInfo: detectDevice(),
           status: "pending",
           createdAt: serverTimestamp(),
           approvedAtMs: null,
@@ -498,13 +586,11 @@
         $("timerDigits").textContent = "+" + fmtClock(Math.abs(rem));
         $("timerMeta").textContent = "Time completed — please wrap up at the table";
         $("newAfterEndBtn").classList.remove("hidden");
-        if (!alarmMuted && !alarmTimer) {
-          playBeep([880, 660, 880]);
-          alarmTimer = setInterval(() => playBeep([880, 660, 880]), 2500);
-          $("stopAlarmBtn").classList.remove("hidden");
-        }
+        startAlarmLoop("stopAlarmBtn");
       }
     }
+
+    $("testSoundBtn").addEventListener("click", playSelectedAlarm);
 
     $("continueBtn").addEventListener("click", () => {
       unlockAudio();
@@ -537,6 +623,7 @@
       clearTracking();
     });
     $("stopAlarmBtn").addEventListener("click", () => { alarmMuted = true; stopAlarm(); });
+    $("stopEndedAlarmBtn").addEventListener("click", () => { alarmMuted = true; stopAlarm(); });
     $("newAfterEndBtn").addEventListener("click", clearTracking);
     $("retryBtn").addEventListener("click", clearTracking);
     $("bookAgainBtn").addEventListener("click", clearTracking);
