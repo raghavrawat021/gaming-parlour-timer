@@ -269,9 +269,9 @@
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     // ===== 1) EDIT YOUR PARLOUR SETTINGS =====
-    const PARLOUR_NAME = "CueZone Pool Parlour";
-    const HOURLY_RATE = 150;       // Rupees per hour
-    const UPI_ID = "";             // Example: "yourname@okaxis" (blank = cash-only flow)
+    let PARLOUR_NAME = "CueZone Pool Parlour";
+    let HOURLY_RATE = 150;       // Rupees per hour
+    let UPI_ID = "";             // Example: "yourname@okaxis" (blank = cash-only flow)
     const DURATIONS = [30, 60, 90, 120];
 
     // ===== 2) PASTE YOUR FIREBASE CONFIG OBJECT =====
@@ -333,7 +333,24 @@
 
     const app = isConfigured ? initializeApp(firebaseConfig) : null;
     const db = isConfigured ? getFirestore(app) : null;
-
+if (db) {
+  onSnapshot(doc(db, "settings", "parlour"), (sSnap) => {
+    if (!sSnap.exists()) return;
+    const s = sSnap.data();
+    if (s.parlourName) {
+      PARLOUR_NAME = s.parlourName;
+      $("parlourName").textContent = PARLOUR_NAME;
+      document.title = TABLE_NAME + " — " + PARLOUR_NAME;
+    }
+    if (s.hourlyRate) {
+      HOURLY_RATE = Number(s.hourlyRate);
+      $("rateLabel").textContent = "₹" + HOURLY_RATE + " / hr";
+      renderDurations();
+    }
+    UPI_ID = (s.upiId || "").trim();
+  });
+}
+    
     function calcPrice(min) { return Math.round((min / 60) * HOURLY_RATE); }
     function fmtINR(n) { return "₹" + Math.round(n); }
     function fmtClock(ms) {
